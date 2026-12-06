@@ -12,13 +12,26 @@ to a human reviewer. Concretely, for a given case:
 1. **Auto-approve** only if:
    - the risk probability falls in the vertical's configured "clearly good"
      band (outside the grey zone), **and**
-   - the model's confidence band for that case is "high", **and**
+   - the case's confidence band is not one the vertical refuses to act on
+     (`escalate_on_confidence_bands`), **and**
    - the Compliance Agent raised no `hard` severity flag.
 2. **Auto-reject** only if:
    - the risk probability falls in the vertical's configured "clearly bad"
      band (outside the grey zone), **and**
-   - the model's confidence band for that case is "high", **and**
+   - the confidence band is again not a refused one, **and**
    - no `hard` flag *requires* escalation instead of reject (see below).
+
+   **A correction worth recording.** Step 2 originally read "confidence band
+   must be `high`", and `high` was defined by `confidence_band()` as a score
+   within 0.15 of either 0 or 1. That made the gate strictly *stronger* than
+   the grey band it guarded: any score the grey band would have caught had
+   already been rejected for low confidence, so `GREY_BAND_SCORE` could
+   never be emitted and the declared 0.35/0.65 band was fiction — the real
+   boundary was 0.20/0.80, set by that 0.15 margin. The gate now asks the
+   question it was always meant to ask: *can we vouch for this score at
+   all?* — which is **coverage**, not risk level. Only
+   `unreliable_input` (raised by the OOD input guard, not by the score)
+   answers no. The grey band is now reachable and means what it says.
 3. **Hard compliance flags always win.** Any triggered flag with
    `severity: hard` forces the outcome dictated by that rule's own `action`
    field (`reject` or `escalate`) — it overrides whatever the score alone
@@ -46,7 +59,9 @@ to a human reviewer. Concretely, for a given case:
 
 - The grey-band boundaries (probability thresholds for "clearly good" /
   "clearly bad").
-- What counts as "high" confidence for that vertical's model.
+- Which confidence bands the vertical refuses to act on
+  (`escalate_on_confidence_bands`) — i.e. which bands mean "we cannot vouch
+  for this score", not "this score is middling".
 - Whether a `soft` flag on its own forces escalation, or only gets recorded
   as a reason code alongside an otherwise-automatic decision.
 - The default outcome (`reject` vs `escalate`) for each individual hard rule

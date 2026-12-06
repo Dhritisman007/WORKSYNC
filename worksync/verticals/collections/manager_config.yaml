@@ -17,6 +17,10 @@
 # of a real policy difference, and it needed no change to the Manager Agent.
 grey_band_lower: 0.0267
 grey_band_upper: 1.0
-high_confidence_bands:
-  - high
+escalate_on_confidence_bands:
+  # Only the out-of-distribution guard's band. A score the model *can*
+  # vouch for is judged by the grey band above; this list is for inputs it
+  # cannot speak to at all. See core/agents/manager.py for why these are
+  # separate questions, and why conflating them made the grey band dead.
+  - unreliable_input
 escalate_on_soft_flag: true

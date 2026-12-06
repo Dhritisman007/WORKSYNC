@@ -2,6 +2,63 @@
 
 Design decisions and their reasons, logged as we go, for the project report.
 
+## Phase 9 — how much human review is actually necessary (2026-12-06)
+
+Started as "make the model good enough that the human check becomes very
+low". Measuring it first turned the request into three separate questions,
+one of which must not be answered the way it was asked.
+
+- **The grey band was dead code, and the declared band was a lie.** The
+  Manager required `confidence_band == "high"` before auto-deciding, and
+  `confidence_band()` defines `high` as a score within 0.15 of 0 or 1. So
+  the confidence gate was strictly *stronger* than the grey band it
+  guarded: every score the band would have caught had already escalated
+  for low confidence. `GREY_BAND_SCORE` was unreachable, and the
+  `0.35/0.65` band four verticals declared in config had no effect — the
+  real boundary was `0.20/0.80`, set by that hardcoded margin and
+  documented nowhere. Fixed by splitting the two questions the gate had
+  conflated: **coverage** ("can we vouch for this score at all",
+  `escalate_on_confidence_bands: [unreliable_input]`) from **risk level**
+  (the grey band). The configs now state the boundary the system has
+  actually been enforcing all along.
+- **The repair is behaviour-preserving, and that was verified rather than
+  asserted.** Old and new `_decide` were run over 10,001 probabilities ×
+  all six verticals. Exactly one point differs: at `p = 0.80` in the four
+  0.20/0.80 verticals, `reject` becomes `escalate` — the safer direction,
+  and only because `0.35 - 0.15 = 0.19999999999999998` in binary floating
+  point, so the old upper edge sat a hair inside the band. Every other
+  input decides identically.
+- **The premise did not survive measurement.** `tools/review_load.py`
+  classifies every escalation in the audit log by *who can change it*:
+  **64% mandated** (RBI/IRDAI — `CL-CONSENT-001` alone is 17 of 33),
+  **27% internal policy** (all of it `INS-HIGHVALUE-001`), **9% model**.
+  So a better model can address at most 9% of the queue, and the largest
+  block is not ours to reduce at any accuracy. The 27% was checked rather
+  than assumed worth keeping: high-value claims run 8.73% fraud against a
+  5.99% base rate (**1.46× lift**) and carry 20.5% of all fraud, so the
+  rule earns its keep.
+- **The thresholds are already too loose, not too tight.**
+  `tools/threshold_study.py` scores each vertical's held-out split and
+  reports what the current policy auto-approves with no human: **67.0% of
+  loan defaulters, 67.4% of KYC risk cases, 91.9% of insurance fraud**.
+  Loosening further to shrink the queue would trade a visible cost for an
+  invisible one. This is recorded as a finding against the request, not a
+  change — it is a risk-appetite decision for the team and the mentor.
+- **The reduction that is available is triage, not elimination.** The
+  queue is already ordered by score, and that ordering carries real signal
+  *within* the escalated population: working only the first half of it
+  reaches **98% of insurance fraud** and **97% of risky credit-limit
+  accounts** (AUC 0.79 among high-value claims alone). credit_limit is the
+  sharpest case — RBI forbids skipping any of those reviews, but the top
+  25% of that queue holds 82% of the risk, so a mandated review can be
+  *sequenced* even when it cannot be waived. That cuts human effort
+  without touching a single compliance rule, which is the only honest
+  lever when a regulator sets most of the workload.
+- **Both reports are committed.** `docs/threshold_study_report.md` and
+  `docs/review_load_report.md` are regenerable, and the viva answer to
+  "why is 38% of your queue escalating?" is now a measurement rather than
+  a guess.
+
 ## Phase 8 — the reviewer queue (2026-12-06)
 
 Closes the largest gap in the project, and the one Phase 7 made glaring:

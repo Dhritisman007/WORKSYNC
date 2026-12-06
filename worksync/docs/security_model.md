@@ -141,9 +141,10 @@ stored as `feature_bounds.json` **inside the sealed artifact directory** —
 bounds an attacker can widen are not a control.
 
 A finding does **not** reject the case and does not override the Manager. It
-sets the confidence band to `unreliable_input`, which no vertical lists in
-its `high_confidence_bands`, so the Manager's *existing* rule — anything not
-high-confidence escalates — routes the case to a human.
+sets the confidence band to `unreliable_input`, which every vertical lists
+in its `escalate_on_confidence_bands`, so the Manager's rule — a band we
+cannot vouch for escalates, whatever the score says — routes the case to a
+human.
 
 This was chosen over adding a branch to the Manager. The Manager's
 precedence order is fixed in code precisely so the authority model stays

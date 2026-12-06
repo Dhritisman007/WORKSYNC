@@ -75,10 +75,11 @@ class LoanRiskModel:
         # Check the input the model was just handed against the range it was
         # trained on. A finding does not change the probability — the number
         # is what the model says — it changes what we claim to know about it.
-        # `UNRELIABLE_INPUT_BAND` is in no vertical's `high_confidence_bands`,
-        # so the Manager's existing "not high confidence escalates" rule sends
-        # the case to a human without the Manager needing to know this guard
-        # exists.
+        # `UNRELIABLE_INPUT_BAND` is listed in every vertical's
+        # `escalate_on_confidence_bands`, so the Manager escalates the case
+        # without needing to know this guard exists. Note this band means
+        # "the score is uninterpretable", not "the score is weak" — the
+        # grey band handles the latter.
         findings = self._guard.check(case.features) if self._guard else []
         if findings:
             band = UNRELIABLE_INPUT_BAND

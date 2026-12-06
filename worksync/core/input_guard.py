@@ -37,9 +37,9 @@ Two silent failures are covered here:
 ## How it changes the decision, and why that way
 
 A finding does not reject the case and does not override the Manager. It
-sets the risk output's confidence band to `UNRELIABLE_INPUT_BAND`, which no
-vertical lists in its `high_confidence_bands`, so the Manager's *existing*
-rule — anything not high-confidence escalates — sends the case to a human.
+sets the risk output's confidence band to `UNRELIABLE_INPUT_BAND`, which
+every vertical lists in its `escalate_on_confidence_bands`, so the Manager
+escalates the case to a human.
 
 This was a deliberate choice over adding a branch to the Manager. The
 Manager's precedence order is fixed in code precisely so that the authority

@@ -3,16 +3,49 @@
 Precedence, fixed here and not configurable per vertical:
   1. A triggered hard compliance flag always wins (reject or escalate, per
      that rule's own `action` — never auto-approved through).
-  2. Otherwise, low/medium confidence always escalates.
+  2. Otherwise, a confidence band the vertical marks as escalating (in
+     practice `unreliable_input`, set by the out-of-distribution guard)
+     always escalates.
   3. Otherwise, a score inside the grey band escalates.
-  4. Otherwise (high confidence, outside grey band, no hard flag), the score
-     side of the grey band decides approve vs reject.
+  4. Otherwise (trustworthy input, outside grey band, no hard flag), the
+     score side of the grey band decides approve vs reject.
   A triggered soft flag never blocks an auto-decision by itself unless the
   vertical config says so (`escalate_on_soft_flag`); either way it is always
   recorded in `reason_codes`.
 
 Only the thresholds below are per-vertical config; the precedence order is
 fixed in code so it is provably identical across verticals.
+
+## Why step 2 is about *coverage*, not risk level
+
+Steps 2 and 3 used to be the same test written twice, and the duplication
+made step 3 unreachable.
+
+`confidence_band` is a function of the probability — it reports how far the
+score sits from the grey band. The config then listed which bands counted
+as confident (`high` only), so with a grey band of 0.35/0.65 and the
+band function's hardcoded +/-0.15 margin, "not high confidence" meant
+`0.20 < p < 0.80`. Any score inside the configured grey band had already
+failed step 2, so **step 3 could never fire and `GREY_BAND_SCORE` was
+unreachable** — the real auto-decision boundary was 0.20/0.80, not the
+0.35/0.65 the config declared and the UI displayed. Changing the configured
+grey band did nothing at all.
+
+The split now is between two genuinely different questions:
+
+  - **Grey band (step 3) — risk.** The score is real and trustworthy, and
+    it sits in the middle. A human decides. Thresholds are per-vertical
+    config, set from measured outcomes (`tools/threshold_study.py`).
+  - **Confidence (step 2) — coverage.** We cannot vouch for the score at
+    all, because the input was outside anything the model was trained on.
+    Nothing about the number is informative, so no threshold applies.
+
+Hence `escalate_on_confidence_bands` rather than the old
+`high_confidence_bands`: the config now names the bands that *stop* an
+auto-decision, which is both the shorter list and the honest description of
+what the field does. `confidence_band` is still reported and still useful
+to a reader as "how close to the boundary was this", but it no longer
+secretly overrides the thresholds.
 """
 
 from __future__ import annotations
@@ -20,7 +53,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from worksync.core.agents.base_agent import BaseAgent
 from worksync.core.schemas.models import (
@@ -39,8 +72,21 @@ class ManagerConfig(BaseModel):
 
     grey_band_lower: float = Field(ge=0.0, le=1.0)
     grey_band_upper: float = Field(ge=0.0, le=1.0)
-    high_confidence_bands: list[str]
+    #: Confidence bands that force an escalation regardless of the score.
+    #: Normally just ["unreliable_input"] — see the module docstring for why
+    #: this replaced `high_confidence_bands`, which expressed the same idea
+    #: inverted and made the grey band unreachable.
+    escalate_on_confidence_bands: list[str] = Field(default_factory=list)
     escalate_on_soft_flag: bool = False
+
+    @model_validator(mode="after")
+    def _grey_band_is_ordered(self) -> ManagerConfig:
+        if self.grey_band_lower > self.grey_band_upper:
+            raise ValueError(
+                f"grey_band_lower ({self.grey_band_lower}) is above "
+                f"grey_band_upper ({self.grey_band_upper})"
+            )
+        return self
 
 
 def load_manager_config(path: str | Path) -> ManagerConfig:
@@ -98,16 +144,19 @@ class ManagerAgent(BaseAgent):
                 confidence_band=risk.confidence_band,
             )
 
-        high_confidence = risk.confidence_band in self.config.high_confidence_bands
+        cannot_vouch = risk.confidence_band in self.config.escalate_on_confidence_bands
         in_grey_band = (
             self.config.grey_band_lower <= risk.risk_probability <= self.config.grey_band_upper
         )
 
-        if not high_confidence:
+        if cannot_vouch:
+            # Reason code names the cause rather than saying "low
+            # confidence": the score is not weak, it is uninterpretable,
+            # and the reviewer needs to know which of the two they face.
             return Decision(
                 case_id=risk.case_id,
                 outcome=DecisionOutcome.ESCALATE,
-                reason_codes=["LOW_CONFIDENCE"] + soft_reason_codes,
+                reason_codes=["UNTRUSTED_INPUT"] + soft_reason_codes,
                 risk_probability=risk.risk_probability,
                 confidence_band=risk.confidence_band,
             )

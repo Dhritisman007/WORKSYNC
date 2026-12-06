@@ -412,9 +412,9 @@ def test_a_tampered_feature_escalates_end_to_end(tmp_path: Path):
     """The property that actually matters: a poisoned input reaches a human.
 
     Checked through the whole pipeline rather than on the guard alone,
-    because the guard works by setting a confidence band that no vertical
-    lists in `high_confidence_bands` — so it depends on the Manager's
-    existing precedence to have any effect. A change to either side could
+    because the guard works by setting a confidence band listed in each
+    vertical's `escalate_on_confidence_bands` — so it depends on the
+    Manager's existing precedence to have any effect. A change to either side could
     break the link while both components still pass their own tests.
     """
     import pandas as pd

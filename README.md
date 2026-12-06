@@ -111,6 +111,36 @@ Retraining or rebuilding bounds re-seals automatically; commit the resulting
 python -m worksync.tools.fit_input_bounds
 ```
 
+## How much human review is necessary
+
+38% of cases escalate. `worksync/tools/review_load.py` classifies every
+escalation in the audit log by **who can change it**: 64% is mandated by RBI
+or IRDAI, 27% is one internal policy rule, and 9% comes from the model. So a
+better model can address at most 9% of the queue.
+
+`worksync/tools/threshold_study.py` then measures what the current policy
+already auto-approves without a human — 67.0% of loan defaulters, 91.9% of
+insurance fraud — which says the score thresholds are **loose**, not tight.
+Shrinking the queue by loosening them further would be a bad trade.
+
+What the measurement does support is **triage**: the queue is ordered by
+score, and working only its first half reaches 98% of insurance fraud and
+97% of risky credit-limit accounts. credit_limit is the clearest case —
+RBI forbids skipping any of those reviews, but the top 25% of that queue
+holds 82% of the risk, so a mandated review can be *sequenced* even when it
+cannot be waived.
+
+```bash
+python -m worksync.tools.review_load
+```
+
+```bash
+python -m worksync.tools.threshold_study
+```
+
+Reports land in `worksync/docs/review_load_report.md` and
+`worksync/docs/threshold_study_report.md`.
+
 ## Project report
 
 See `worksync/docs/project_writeup.md` for the full write-up and

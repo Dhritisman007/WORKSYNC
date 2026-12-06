@@ -1,7 +1,21 @@
 # Credit card/BNPL vertical's Manager Agent thresholds. Precedence logic
 # itself (core/agents/manager.py) is identical to every other vertical.
-grey_band_lower: 0.35
-grey_band_upper: 0.65
-high_confidence_bands:
-  - high
+# Grey band: scores in this range go to a human.
+#
+# 0.20/0.80 is not a new policy — it is what this vertical was already
+# doing. `confidence_band` applied a hardcoded +/-0.15 margin to the old
+# 0.35/0.65 values and the Manager escalated anything not "high"
+# confidence, so the effective boundary was 0.20/0.80 and the declared
+# 0.35/0.65 was unreachable. Recording the real numbers here keeps the
+# repair behaviour-preserving; changing the risk appetite is a separate
+# decision, and `python -m worksync.tools.threshold_study` measures what
+# each alternative costs before anyone makes it.
+grey_band_lower: 0.20
+grey_band_upper: 0.80
+escalate_on_confidence_bands:
+  # Only the out-of-distribution guard's band. A score the model *can*
+  # vouch for is judged by the grey band above; this list is for inputs it
+  # cannot speak to at all. See core/agents/manager.py for why these are
+  # separate questions, and why conflating them made the grey band dead.
+  - unreliable_input
 escalate_on_soft_flag: false

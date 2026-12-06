@@ -13,7 +13,7 @@ from worksync.core.schemas.models import (
 CONFIG = ManagerConfig(
     grey_band_lower=0.4,
     grey_band_upper=0.6,
-    high_confidence_bands=["high"],
+    escalate_on_confidence_bands=["unreliable_input"],
     escalate_on_soft_flag=False,
 )
 
@@ -57,11 +57,57 @@ def test_grey_band_escalates_even_at_high_confidence():
     assert "GREY_BAND_SCORE" in out.payload["reason_codes"]
 
 
-def test_low_confidence_escalates_regardless_of_score():
+def test_untrusted_input_escalates_regardless_of_score():
+    """A band the config marks as escalating overrides a clear score.
+
+    This is the out-of-distribution guard's hook: the score may look
+    decisively safe, but if the input was outside anything the model was
+    trained on then the number is an extrapolation and means nothing.
+    """
+    manager = ManagerAgent(CONFIG)
+    out = manager.handle(_envelope(_risk(0.05, "unreliable_input"), _flags()))
+    assert out.payload["outcome"] == DecisionOutcome.ESCALATE.value
+    assert "UNTRUSTED_INPUT" in out.payload["reason_codes"]
+
+
+def test_a_band_label_does_not_override_a_score_outside_the_grey_band():
+    """The behaviour change that made the grey band work.
+
+    `confidence_band` reports how near the score sits to the boundary, and
+    the Manager used to escalate anything not labelled "high". Since that
+    label is itself a function of the probability, it duplicated the grey
+    band with different numbers — and because its margin was wider, the
+    grey band could never fire. A score clearly outside the band is now
+    auto-decided whatever the diagnostic label says.
+    """
     manager = ManagerAgent(CONFIG)
     out = manager.handle(_envelope(_risk(0.05, "low"), _flags()))
+    assert out.payload["outcome"] == DecisionOutcome.APPROVE.value
+
+
+def test_grey_band_is_reachable_with_the_real_confidence_band_function():
+    """Regression test for the dead-code bug, written to catch what the
+    other tests in this file structurally could not.
+
+    Every other test here hand-feeds a `confidence_band` string. That is
+    why the bug survived: `_risk(0.5, "high")` is a combination the real
+    `confidence_band` can never produce, so the suite was exercising a
+    state the system could not reach while the reachable state went
+    untested. This test derives the band the way production does.
+    """
+    from worksync.core.agents.manager import load_manager_config
+    from worksync.verticals.loan.model.train import confidence_band
+
+    config = load_manager_config("worksync/verticals/loan/manager_config.yaml")
+    manager = ManagerAgent(config)
+    midpoint = (config.grey_band_lower + config.grey_band_upper) / 2
+
+    out = manager.handle(_envelope(_risk(midpoint, confidence_band(midpoint)), _flags()))
     assert out.payload["outcome"] == DecisionOutcome.ESCALATE.value
-    assert "LOW_CONFIDENCE" in out.payload["reason_codes"]
+    assert "GREY_BAND_SCORE" in out.payload["reason_codes"], (
+        "the configured grey band must be reachable; if this fails, the "
+        "declared thresholds are being shadowed by something else again"
+    )
 
 
 def test_hard_flag_forces_reject_even_with_clearly_good_score():

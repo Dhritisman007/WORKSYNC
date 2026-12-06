@@ -117,8 +117,10 @@ Each case moves through a fixed pipeline, identical for every vertical:
    produces structured compliance flags.
 3. **Manager agent** combines both outputs under a fixed precedence: a
    triggered hard compliance rule always wins (never overridden by a good
-   risk score); otherwise, a high-confidence score outside the configured
-   grey band auto-decides; everything else escalates to a human reviewer.
+   risk score); next, a case whose input the guard found out-of-distribution
+   escalates whatever its score, because that score cannot be vouched for;
+   otherwise a score outside the configured grey band auto-decides, and
+   everything else escalates to a human reviewer.
 4. **Audit agent** observes every agent's input, output and timestamp
    without altering the flow, writing an append-only, hash-chained,
    replayable log entry.

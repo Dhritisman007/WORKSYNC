@@ -384,7 +384,8 @@ worth more than having them found for you.
 | **The manifest is not signed** | Protects against silent substitution, not against someone with commit access. | Sign manifests with a key held outside the repo. |
 | **Bounds are univariate** | Implausible *combinations* of plausible values pass. | Joint density estimate, or cross-feature rules in the existing rule engine. |
 | **Gaming measured on one vertical** | Only loan has a self-declared/attested taxonomy. | Genuine domain work per vertical, not copy-paste. |
-| **No rate limiting or replay protection** | Nothing stops the same case being submitted repeatedly to probe thresholds — which is how an attacker would *discover* the 0.35 grey band. | Per-entity submission limits. |
+| **No rate limiting or replay protection** | Nothing stops the same case being submitted repeatedly to probe thresholds — which is how an attacker would *discover* the 0.20/0.80 grey band. | Per-entity submission limits. |
+| **`replay()` re-scores with the *current* model, not the one that decided** | It loads whatever artifacts are on disk now and compares only `outcome` and `reason_codes`. So after a retrain it answers "would today's system reach the same verdict", not "is the logged decision reproducible" — and a probability that moved within a band replays as `True`. It therefore cannot detect model substitution; only the `model_digest` on the audit entry can. | Have `replay()` compare the entry's `model_digest` against the loaded artifacts and report *reproduced* / *diverged* / *different model* instead of a bare bool. |
 
 The last one deserves emphasis because it undercuts an assumption the rest
 makes: the measurements in §5 assume the attacker is guessing. An attacker
@@ -407,6 +408,15 @@ python -m pytest worksync/tests/test_security.py -v
 python -m worksync.tools.gaming_sensitivity 1500
 ```
 
-78 tests cover these controls and the reviewer queue. Each is written against a property that, if it
+84 tests cover these controls and the reviewer queue. Each is written against a property that, if it
 quietly stopped holding, would leave a control that still looks present while
 protecting nothing — which is how this class of mechanism usually fails.
+
+Phase 10 is the worked example of that failure mode: `write_manifest` ran
+*before* `metadata.json` was written, so the seal covered the previous run's
+metadata. `--check` passed every time, because training is deterministic and
+the stale digest kept matching — until a retrain genuinely changed the
+metrics and a legitimate retrain looked like tampering. **A tripwire that
+only passes while nothing changes is not a tripwire**, and no amount of
+running `--check` would have revealed it. What found it was changing
+something and watching the control react.

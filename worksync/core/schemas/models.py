@@ -21,6 +21,8 @@ class Vertical(str, Enum):
     KYC_AML = "kyc_aml"
     BNPL = "bnpl"
     INSURANCE = "insurance"
+    COLLECTIONS = "collections"
+    CREDIT_LIMIT = "credit_limit"
     DUMMY = "dummy"
 
 

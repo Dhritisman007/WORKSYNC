@@ -14,6 +14,7 @@ import json
 import re
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable
 
@@ -157,11 +158,36 @@ def _insurance_spec() -> VerticalSpec:
     )
 
 
+def _collections_spec() -> VerticalSpec:
+    from worksync.verticals.collections import adapter as collections_adapter
+    from worksync.verticals.collections.model.risk_model import CollectionsRiskModel
+
+    return VerticalSpec(
+        label="Collections / Early Warning",
+        short_label="Collections",
+        icon="◐",
+        data_desc="Repayment history (Home Credit behavioural files)",
+        model_desc="LightGBM + XGBoost, calibrated",
+        rules_desc="RBI SMA / IRACP rules",
+        data_path=Path("worksync/data/processed/collections_features.csv"),
+        rules_path="worksync/verticals/collections/rules.yaml",
+        config_path="worksync/verticals/collections/manager_config.yaml",
+        audit_path=Path("worksync/logs/audit/collections.jsonl"),
+        model_version="collections-lgbm-0.1.0",
+        load_risk_model=CollectionsRiskModel,
+        row_to_case=collections_adapter.row_to_case,
+        label_col=collections_adapter.TARGET_COLUMN,
+        id_col="SK_ID_CURR",
+        raw_columns=tuple(collections_adapter.RAW_COLUMNS),
+    )
+
+
 VERTICALS: dict[str, Callable[[], VerticalSpec]] = {
     "loan": _loan_spec,
     "kyc_aml": _kyc_aml_spec,
     "bnpl": _bnpl_spec,
     "insurance": _insurance_spec,
+    "collections": _collections_spec,
 }
 
 
@@ -280,6 +306,33 @@ class VerticalMatch:
     overlap: int
     exact: int = 0
     fuzzy: int = 0
+    distinctive: int = 0  # matched columns unique to this vertical (see _shared_columns)
+
+
+@lru_cache(maxsize=1)
+def _shared_columns() -> frozenset[str]:
+    """Normalized column names that appear in more than one vertical's
+    schema, and therefore carry no evidence about *which* vertical a file
+    belongs to.
+
+    This became necessary with the fifth vertical. Verticals 1-4 were built
+    on four unrelated datasets, so their schemas happened to be disjoint and
+    a raw column count was a perfectly good discriminator. Collections is
+    derived from the same Home Credit source as the loan vertical and
+    legitimately shares eight application-level columns (income, credit,
+    annuity, gender, ...). Counting those as evidence made a clean loan file
+    score 25-vs-8 against collections, which tripped the runner-up ratio and
+    reported "ambiguous" for a file that is obviously a loan file.
+
+    Shared columns still count towards `coverage` — they really are part of
+    each vertical's input — but not towards deciding which vertical it is.
+    """
+    seen: dict[str, int] = {}
+    for factory in VERTICALS.values():
+        spec = factory()
+        for col in {_normalize_col(c) for c in spec.raw_columns}:
+            seen[col] = seen.get(col, 0) + 1
+    return frozenset(col for col, count in seen.items() if count > 1)
 
 
 def detect_vertical(columns: list[str]) -> list[VerticalMatch]:
@@ -306,12 +359,25 @@ def detect_vertical(columns: list[str]) -> list[VerticalMatch]:
         )
         fuzzy = len(mapping) - exact
         coverage = len(mapping) / len(spec.raw_columns)
-        matches.append(
-            VerticalMatch(key=key, label=spec.label, coverage=coverage, overlap=len(mapping), exact=exact, fuzzy=fuzzy)
+        shared = _shared_columns()
+        distinctive = sum(
+            1 for canon in mapping.values() if _normalize_col(canon) not in shared
         )
-    # Rank by number of matched columns (evidence), not by coverage — coverage
-    # measures data completeness and favours verticals with small schemas.
-    matches.sort(key=lambda m: (m.overlap, m.coverage), reverse=True)
+        matches.append(
+            VerticalMatch(
+                key=key,
+                label=spec.label,
+                coverage=coverage,
+                overlap=len(mapping),
+                exact=exact,
+                fuzzy=fuzzy,
+                distinctive=distinctive,
+            )
+        )
+    # Rank by distinctive matches first (evidence about *which* vertical),
+    # then total matches, then coverage. Coverage alone measures data
+    # completeness and favours verticals with small schemas.
+    matches.sort(key=lambda m: (m.distinctive, m.overlap, m.coverage), reverse=True)
     return matches
 
 
@@ -338,18 +404,32 @@ class DetectionResult:
 
 def classify_upload(columns: list[str]) -> DetectionResult:
     """Declares a vertical when the evidence is decisive: at least
-    MIN_EVIDENCE_COLUMNS distinct columns match it, and no other vertical
-    comes close (runner-up ≤ MAX_RUNNER_UP_RATIO × winner's matches).
-    "ambiguous" is reserved for genuinely unclear files — too few matching
-    columns, or two verticals both matching substantially."""
+    MIN_EVIDENCE_COLUMNS columns *distinctive to that vertical* match it,
+    and no other vertical comes close (runner-up ≤ MAX_RUNNER_UP_RATIO ×
+    the winner's distinctive matches). "ambiguous" is reserved for
+    genuinely unclear files — too few matching columns, or two verticals
+    both matching substantially.
+
+    The decisiveness test counts distinctive matches rather than all
+    matches (see `_shared_columns`): two verticals built from the same
+    source data share columns that say nothing about which of the two a
+    file is. Where no vertical has any distinctive column matched, the
+    count falls back to total overlap so a file is not silently
+    undecidable.
+    """
     matches = detect_vertical(columns)
     best = matches[0] if matches else None
     runner_up = matches[1] if len(matches) > 1 else None
 
+    def evidence(match: VerticalMatch | None) -> int:
+        if match is None:
+            return 0
+        return match.distinctive if (best and best.distinctive) else match.overlap
+
     if best is None or best.overlap == 0:
         status = "none"
-    elif best.overlap >= MIN_EVIDENCE_COLUMNS and (
-        runner_up is None or runner_up.overlap <= best.overlap * MAX_RUNNER_UP_RATIO
+    elif evidence(best) >= MIN_EVIDENCE_COLUMNS and (
+        runner_up is None or evidence(runner_up) <= evidence(best) * MAX_RUNNER_UP_RATIO
     ):
         status = "declared"
     else:

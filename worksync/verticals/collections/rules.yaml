@@ -1,0 +1,115 @@
+# Collections / early-warning rules. Same `basis` convention as every other
+# vertical (see verticals/loan/rules.yaml):
+#   regulation      — cites a paragraph copied from the regulator's official
+#                     text, with reference_url + verified_on.
+#   internal_policy — a threshold no regulation sets; nothing to verify.
+#
+# This vertical is unusual in that its *label* is itself a regulatory
+# category: RBI's SMA-0 bucket (1-30 days overdue). So the first rule below
+# is not an approximation of a regulation — it is the regulation's own
+# classification trigger, applied to the latest observed month.
+#
+# One deliberate omission: RBI's recovery-agent conduct rules (calling
+# hours, no harassment) cannot be expressed here, because nothing in this
+# data records how a borrower was contacted. Writing a rule we cannot
+# evaluate would be theatre. The circular is instead cited as context on
+# COLL-CONDUCT-001, which keeps recovery action off the automated path.
+version: "0.1.0"
+vertical: collections
+
+rules:
+  - id: COLL-SMA-001
+    description: >
+      Account is overdue in the most recent observed month — it is in RBI's
+      SMA-0 bucket and must be recognised as showing incipient stress, with
+      remedial action decided by a human rather than left to the score.
+    source_regulation: >
+      RBI/2021-2022/125 (DOR.STR.REC.68/21.04.048/2021-22, 12 Nov 2021),
+      'Prudential norms on Income Recognition, Asset Classification and
+      Provisioning pertaining to Advances – Clarifications', para 3 —
+      SMA-0 is principal or interest wholly or partly overdue up to 30
+      days; para 5 applies this to all retail loans irrespective of
+      exposure size.
+    severity: hard
+    basis: regulation
+    verified: true
+    reference_url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12194
+    verified_on: "2026-12-06"
+    action: escalate
+    condition:
+      field: currently_in_arrears
+      op: eq
+      value: true
+
+  - id: COLL-PARTIAL-001
+    description: >
+      At least one instalment in the observation window was paid short of
+      the amount due. A partly-paid instalment is overdue for SMA purposes,
+      not merely a soft signal.
+    source_regulation: >
+      RBI/2021-2022/125, para 3 — the SMA basis is any amount "wholly or
+      partly overdue", so a partial payment counts as overdue. The
+      follow-up action here (annotate rather than escalate) is our choice.
+    severity: soft
+    basis: regulation
+    verified: true
+    reference_url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12194
+    verified_on: "2026-12-06"
+    action: annotate
+    condition:
+      field: payments_ever_short
+      op: eq
+      value: true
+
+  - id: COLL-CONDUCT-001
+    description: >
+      Customer has been in arrears for more than half the observed months —
+      a chronic-stress pattern. Any recovery action on this account is
+      decided by a human, never auto-assigned.
+    source_regulation: >
+      Internal collections policy (threshold: arrears in >50% of observed
+      months). Context, not the source: RBI/2022-23/108
+      (DOR.ORG.REC.65/21.04.158/2022-23, 12 Aug 2022) makes the lender
+      responsible for recovery-agent conduct, which is why routing to
+      recovery is kept off the automated path — but the circular does not
+      itself prescribe this rule or this threshold.
+    severity: hard
+    basis: internal_policy
+    reference_url: https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12378
+    action: escalate
+    condition:
+      field: arrears_rate
+      op: gt
+      value: 0.5
+
+  - id: COLL-AFFORD-001
+    description: >
+      Annuity-to-income ratio exceeds 0.6 — repayment burden looks
+      unsustainable, so restructuring may be more appropriate than
+      collection pressure.
+    source_regulation: >
+      Internal collections policy — affordability threshold (0.6), the same
+      figure the loan vertical uses at origination. No RBI direction sets a
+      debt-to-income limit.
+    severity: soft
+    basis: internal_policy
+    action: annotate
+    condition:
+      field: annuity_income_ratio
+      op: gt
+      value: 0.6
+
+  - id: COLL-TREND-001
+    description: >
+      Days-past-due rose between the earliest and latest observed month —
+      the account is deteriorating rather than merely being late once.
+    source_regulation: >
+      Internal early-warning policy — direction-of-travel signal. Not
+      prescribed by any RBI direction.
+    severity: soft
+    basis: internal_policy
+    action: annotate
+    condition:
+      field: dpd_trend
+      op: gt
+      value: 0

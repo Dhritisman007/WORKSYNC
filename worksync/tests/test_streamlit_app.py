@@ -144,7 +144,11 @@ def test_detect_vertical_recognizes_loan_sample():
     matches = detect_vertical(list(df.columns))
     assert matches[0].key == "loan"
     assert matches[0].coverage > 0.9
-    assert all(m.coverage == 0 for m in matches[1:])
+    # Not "every other vertical scores zero": collections is built from the
+    # same Home Credit source and legitimately shares application-level
+    # columns. What must hold is that it matches none of loan's own
+    # distinctive columns.
+    assert all(m.distinctive == 0 for m in matches[1:])
 
 
 def test_detect_vertical_recognizes_bnpl_sample():
@@ -183,7 +187,7 @@ def test_detect_vertical_is_case_and_spacing_insensitive():
     assert matches[0].key == "loan"
     assert matches[0].coverage > 0.9
     assert matches[0].fuzzy == 0  # normalization alone should resolve these, no fuzzy needed
-    assert all(m.coverage == 0 for m in matches[1:])
+    assert all(m.distinctive == 0 for m in matches[1:])
 
 
 def test_detect_vertical_tolerates_minor_typos_via_fuzzy_matching():
@@ -193,10 +197,11 @@ def test_detect_vertical_tolerates_minor_typos_via_fuzzy_matching():
     assert matches[0].fuzzy >= 2
 
 
-def test_no_vertical_fuzzy_matches_another_verticals_raw_columns():
+def test_no_vertical_fuzzy_matches_another_verticals_distinctive_columns():
     """Guards against the fuzzy matcher creating false cross-vertical
-    positives: each vertical's own raw columns must score zero coverage
-    against every OTHER vertical's schema."""
+    positives. Stated in terms of *distinctive* columns: verticals built on
+    the same source data (loan and collections) share real columns, so a
+    plain coverage bound would be wrong rather than strict."""
     for key, factory in VERTICALS.items():
         spec = factory()
         if not spec.raw_columns:
@@ -206,7 +211,9 @@ def test_no_vertical_fuzzy_matches_another_verticals_raw_columns():
         assert top.key == key, f"{key}'s own columns best-matched {top.key} instead"
         for m in matches:
             if m.key != key:
-                assert m.coverage < 0.3, f"{key}'s columns scored {m.coverage:.0%} against {m.key}"
+                assert m.distinctive == 0, (
+                    f"{key}'s columns matched {m.distinctive} column(s) distinctive to {m.key}"
+                )
 
 
 def test_canonicalize_uploaded_columns_renames_messy_headers():
@@ -296,3 +303,36 @@ def test_every_verticals_own_schema_is_declared_as_itself():
         result = classify_upload(list(spec.raw_columns))
         assert result.status == "declared", key
         assert result.best.key == key
+
+
+def test_columns_shared_between_verticals_are_not_treated_as_evidence():
+    """loan and collections are built from the same Home Credit source and
+    share application-level columns. Those columns must not decide which
+    vertical a file is — only columns distinctive to one of them may."""
+    from worksync.app.pipeline import _shared_columns, classify_upload, detect_vertical
+
+    shared = _shared_columns()
+    assert "amt_income_total" in shared  # in both loan and collections
+    assert "ext_source_2" not in shared  # loan only
+
+    # A file of nothing but shared columns cannot decide between them.
+    assert classify_upload(
+        ["AMT_INCOME_TOTAL", "AMT_CREDIT", "AMT_ANNUITY", "CODE_GENDER"]
+    ).status == "ambiguous"
+
+    # Adding collections-distinctive behavioural columns settles it.
+    decided = classify_upload(
+        ["AMT_INCOME_TOTAL", "AMT_CREDIT", "max_dpd_obs", "arrears_rate", "dpd_trend"]
+    )
+    assert decided.status == "declared"
+    assert decided.best.key == "collections"
+
+
+def test_collections_sample_is_declared_not_confused_with_loan():
+    from worksync.app.pipeline import VERTICALS, classify_upload
+
+    spec = VERTICALS["collections"]()
+    result = classify_upload(list(spec.raw_columns))
+    assert result.status == "declared"
+    assert result.best.key == "collections"
+    assert result.runner_up.distinctive == 0

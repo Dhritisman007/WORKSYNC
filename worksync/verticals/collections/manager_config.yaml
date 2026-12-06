@@ -1,0 +1,22 @@
+# Collections vertical's Manager Agent thresholds. Precedence logic itself
+# (core/agents/manager.py) is identical to every other vertical.
+#
+# `escalate_on_soft_flag: true` is the one departure from the other
+# verticals' configs, and it is a judgement about this vertical rather than
+# about the framework: an account already showing partial payments or a
+# worsening DPD trend is exactly the case a collections team wants to see
+# early, which is the entire purpose of early warning. Because this is
+# config and not code, the core did not change to allow it.
+# grey_band_lower is this vertical's AUTO_APPROVE_BELOW (see model/train.py
+# for how it was chosen from the score distribution, and what it costs).
+#
+# grey_band_upper is 1.0 on purpose: it makes auto-reject unreachable. In
+# collections there is no sensible automated adverse action — you do not
+# "reject" a customer who is already your customer — so every account that
+# is not clearly safe goes to a human. That is a one-line config expression
+# of a real policy difference, and it needed no change to the Manager Agent.
+grey_band_lower: 0.0267
+grey_band_upper: 1.0
+high_confidence_bands:
+  - high
+escalate_on_soft_flag: true

@@ -371,9 +371,13 @@ def test_case_submission_offers_every_vertical():
     The selector was `zip(st.columns(4), VERTICALS.keys())`, and zip stops at
     the shorter argument — so collections and credit_limit, added as verticals
     5 and 6, silently disappeared from this page. Nothing looked broken: they
-    were wired up correctly and still appeared on Overview, Models & Bands and
-    the Reviewer Queue. They just could not be submitted, and the page gave no
-    hint that anything was missing.
+    were wired up correctly and still reached by the Reviewer Queue and Models
+    & Bands. They just could not be submitted, and the page gave no hint that
+    anything was missing.
+
+    (An earlier version of this docstring also claimed they still appeared on
+    Overview. They did not — that page had the identical `zip(st.columns(4),
+    ...)` and was dropping the same two cards. See the two tests below.)
 
     Rendering the page and counting the picker buttons is what catches it;
     reading the code is what missed it for two verticals.
@@ -399,4 +403,89 @@ def test_case_submission_offers_every_vertical():
     assert picked == list(VERTICALS), (
         f"Case Submission offers {picked}, but the app has {list(VERTICALS)} — "
         f"missing: {sorted(set(VERTICALS) - set(picked))}"
+    )
+
+
+def test_overview_shows_a_card_for_every_vertical():
+    """The landing page had the same truncation as Case Submission.
+
+    `zip(st.columns(4), summaries)` dropped the collections and credit_limit
+    cards from "By vertical", so the first page anyone sees reported on four
+    of six verticals — and the caption underneath said "all four verticals".
+    Rendering the page and looking for each label is what catches it.
+    """
+    import streamlit as st
+    from worksync.app.pipeline import VERTICALS, summarize_audit_log
+    import worksync.app.pages_src.overview as page
+
+    html = []
+    original = st.markdown
+    st.markdown = lambda body, *a, **k: html.append(str(body))
+    try:
+        page.render()
+    finally:
+        st.markdown = original
+
+    rendered = "\n".join(html)
+    labels = {key: summarize_audit_log(key).label for key in VERTICALS}
+    missing = [key for key, label in labels.items() if label not in rendered]
+
+    assert missing == [], (
+        f"Overview renders no card for {missing} — the page covers "
+        f"{len(labels) - len(missing)} of {len(labels)} verticals"
+    )
+    # The caption must not hard-code a count that goes stale on the next one.
+    assert "all four verticals" not in rendered
+
+
+@pytest.mark.parametrize("count", [0, 1, 3, 4, 5, 6, 9])
+def test_card_grid_yields_every_item(count):
+    """The property the two pages above were silently missing.
+
+    Checked across lengths either side of a row boundary, since the bug only
+    appears once the list is longer than one row.
+    """
+    from worksync.app import design
+
+    items = list(range(count))
+    yielded = [item for _, item in design.card_grid(items, per_row=4)]
+    assert yielded == items
+
+
+def test_no_page_zips_columns_against_a_list():
+    """`zip(st.columns(n), items)` truncates to n. Ban the shape outright.
+
+    This bug landed twice, in two pages, and survived 277 tests both times
+    because the result is a page that renders cleanly and just omits things.
+    The pages are near-copies of each other, so the third occurrence would
+    arrive the same way: by copying one of them.
+    """
+    import ast
+    from pathlib import Path
+
+    def is_st_columns(node):
+        return (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "columns"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "st"
+        )
+
+    # Parsed, not grepped: the shape is described in prose in a comment and a
+    # docstring, and a regex flags those as if they were the bug.
+    offenders = []
+    for path in sorted(Path("worksync/app").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "zip"
+                and any(is_st_columns(arg) for arg in node.args)
+            ):
+                offenders.append(f"{path}:{node.lineno}")
+
+    assert offenders == [], (
+        "zip() against st.columns() drops items past the column count — "
+        f"use design.card_grid instead: {offenders}"
     )

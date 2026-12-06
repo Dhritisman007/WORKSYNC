@@ -156,6 +156,37 @@ def section_title(text: str) -> None:
     st.markdown(f'<div class="ws-section-title">{text}</div>', unsafe_allow_html=True)
 
 
+#: Cards per row in the vertical grids. Four fits the layout; the number of
+#: verticals is not required to be a multiple of it.
+CARDS_PER_ROW = 4
+
+
+def card_grid(items, per_row: int = CARDS_PER_ROW):
+    """Yield `(column, item)` for *every* item, wrapping onto new rows.
+
+    This exists because the obvious spelling is wrong in a way that is
+    invisible:
+
+        for col, item in zip(st.columns(4), items):   # drops items 5+
+
+    `zip` stops at the shorter argument, so a fixed column count silently
+    truncates the list. That is not hypothetical — it is how collections and
+    credit_limit, verticals 5 and 6, went missing from Case Submission (they
+    could not be submitted at all) and from the Overview page's per-vertical
+    cards, while being correctly wired up everywhere else. Nothing looked
+    broken; the pages just rendered four cards, and no test noticed.
+
+    Rows are always `per_row` columns wide even when the last one is short,
+    so a lone trailing card stays card-width instead of stretching across
+    the page. Adding a seventh vertical needs no change at any call site.
+    """
+    items = list(items)
+    for start in range(0, len(items), per_row):
+        cols = st.columns(per_row)
+        for col, item in zip(cols, items[start : start + per_row]):
+            yield col, item
+
+
 def kpi_row(items: list[tuple[str, str, str | None, str | None]]) -> None:
     """Each item: (label, value, sub_text_or_None, accent_hex_or_None)."""
     style_attr = lambda accent: f' style="--kpi-accent:{accent};"' if accent else ""

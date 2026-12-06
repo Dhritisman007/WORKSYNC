@@ -80,8 +80,7 @@ def render() -> None:
             st.markdown(design.badge("ALL AUDIT CHAINS VERIFIED", "success"), unsafe_allow_html=True)
 
         design.section_title("By vertical")
-        cols = st.columns(4)
-        for col, s in zip(cols, summaries):
+        for col, s in design.card_grid(summaries):
             with col:
                 counts_line = " · ".join(
                     f"{OUTCOME_LABELS.get(o, o)} {c}" for o, c in sorted(s.outcome_counts.items())
@@ -98,7 +97,8 @@ def render() -> None:
 
     design.section_title("Four-agent architecture")
     st.caption(
-        "The same Analyst, Compliance, Manager and Audit agents run unchanged across all four verticals "
+        f"The same Analyst, Compliance, Manager and Audit agents run unchanged across all "
+        f"{len(VERTICALS)} verticals "
         "— only the data adapter, model, rule set and config file differ per vertical."
     )
     design.render_pipeline_diagram()

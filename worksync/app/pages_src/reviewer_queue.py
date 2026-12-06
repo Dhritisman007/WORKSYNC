@@ -24,7 +24,7 @@ from worksync.app.pipeline import (
     VERTICALS,
     pending_across_verticals,
     reconstruct_case_result,
-    get_orchestrator,
+    get_context,
     read_only,
     review_queue,
 )
@@ -39,7 +39,7 @@ def _risk_text(item) -> str:
 def _render_detail(vertical_key: str, item) -> None:
     """Everything the reviewer needs to judge one case, read back out of the
     audit log rather than recomputed — so what is shown is what was logged."""
-    orchestrator, _spec = get_orchestrator(vertical_key)
+    context = get_context(vertical_key)
 
     if item.input_untrusted:
         # Shown first and loudly. When the input guard fired, the risk score
@@ -77,7 +77,7 @@ def _render_detail(vertical_key: str, item) -> None:
             unsafe_allow_html=True,
         )
 
-    result = reconstruct_case_result(orchestrator, item.case_id)
+    result = reconstruct_case_result(context.audit, item.case_id)
     if result is None:
         st.caption("No complete agent trace for this case, so no further detail is available.")
         return

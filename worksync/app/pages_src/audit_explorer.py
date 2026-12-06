@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from worksync.app import components, design
-from worksync.app.pipeline import VERTICALS, build_narrative, get_orchestrator, reconstruct_case_result
+from worksync.app.pipeline import VERTICALS, build_narrative, get_context, reconstruct_case_result
 
 
 def render() -> None:
@@ -28,8 +28,9 @@ def render() -> None:
     vertical_key = st.selectbox(
         "Vertical", options=list(VERTICALS.keys()), format_func=lambda k: VERTICALS[k]().label
     )
-    orchestrator, spec = get_orchestrator(vertical_key)
-    entries = orchestrator.audit.read_all()
+    context = get_context(vertical_key)
+    spec = context.spec
+    entries = context.audit.read_all()
 
     if not entries:
         st.markdown(
@@ -39,7 +40,7 @@ def render() -> None:
         )
         return
 
-    ok, bad_index = orchestrator.audit.verify_chain()
+    ok, bad_index = context.audit.verify_chain()
     design.kpi_row(
         [
             ("Total entries", f"{len(entries):,}", None, None),
@@ -107,14 +108,14 @@ def render() -> None:
     design.section_title("Case detail")
     selected_case_id = st.selectbox("Open case", options=[r["case_id"] for r in filtered])
 
-    result = reconstruct_case_result(orchestrator, selected_case_id)
+    result = reconstruct_case_result(context.audit, selected_case_id)
     if result is None:
         st.warning("This case's audit trace is incomplete (missing an agent step) — cannot reconstruct full detail.")
-        components.render_audit_block(orchestrator, selected_case_id, allow_replay=False)
+        components.render_audit_block(context.audit, selected_case_id, allow_replay=False)
         return
 
-    grey_low = orchestrator.manager.config.grey_band_lower
-    grey_high = orchestrator.manager.config.grey_band_upper
+    grey_low = context.manager_config.grey_band_lower
+    grey_high = context.manager_config.grey_band_upper
     components.render_decision_banner(result, build_narrative(result, grey_low, grey_high))
 
     tab_why, tab_risk, tab_compliance, tab_timeline, tab_audit = st.tabs(
@@ -127,6 +128,6 @@ def render() -> None:
     with tab_compliance:
         components.render_compliance_block(result)
     with tab_timeline:
-        components.render_timeline_block(orchestrator, selected_case_id)
+        components.render_timeline_block(context.audit, selected_case_id)
     with tab_audit:
-        components.render_audit_block(orchestrator, selected_case_id)
+        components.render_audit_block(context.audit, selected_case_id, vertical_key=vertical_key)

@@ -26,6 +26,7 @@ from worksync.app.pipeline import (
     MIN_EVIDENCE_COLUMNS,
     canonicalize_uploaded_columns,
     classify_upload,
+    get_context,
     get_orchestrator,
     load_data,
     UploadTooLarge,
@@ -95,7 +96,10 @@ def _step_case_data(vertical_key: str) -> tuple[Any, int, str]:
     `vertical_key` if the user uploads a file that clearly belongs to a
     different vertical and chooses to switch."""
     design.section_title("Step 2 — Case data")
-    orchestrator, spec = get_orchestrator(vertical_key)
+    # `get_context`, not `get_orchestrator`: picking a row needs the spec's
+    # data path, not the risk model. The model loads at Step 4, when a case
+    # is actually scored.
+    spec = get_context(vertical_key).spec
     df = load_data(vertical_key, str(spec.data_path))
 
     source = st.radio("Source", ["Sample dataset", "Upload a file"], horizontal=True, key="cs_source")
@@ -368,6 +372,6 @@ def render() -> None:
         rows = [(k, str(v)) for k, v in sorted(case.features.items())]
         st.dataframe(pd.DataFrame(rows, columns=["feature", "value"]), width="stretch", hide_index=True)
     with tab_timeline:
-        components.render_timeline_block(orchestrator, case.case_id)
+        components.render_timeline_block(orchestrator.audit, case.case_id)
     with tab_audit:
-        components.render_audit_block(orchestrator, case.case_id)
+        components.render_audit_block(orchestrator.audit, case.case_id, vertical_key=active["vertical_key"])

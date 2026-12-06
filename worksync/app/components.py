@@ -10,7 +10,8 @@ import pandas as pd
 import streamlit as st
 
 from worksync.app import design
-from worksync.core.orchestrator import CaseResult, Orchestrator
+from worksync.core.agents.audit import AuditLog
+from worksync.core.orchestrator import CaseResult
 from worksync.core.schemas.models import Severity
 
 
@@ -175,8 +176,8 @@ def render_why_block(result: CaseResult, grey_low: float, grey_high: float) -> N
         )
 
 
-def render_timeline_block(orchestrator: Orchestrator, case_id: str) -> None:
-    entries = orchestrator.audit.entries_for_case(case_id)
+def render_timeline_block(audit: AuditLog, case_id: str) -> None:
+    entries = audit.entries_for_case(case_id)
     if not entries:
         st.caption("No audit entries found for this case.")
         return
@@ -194,8 +195,20 @@ def render_timeline_block(orchestrator: Orchestrator, case_id: str) -> None:
     st.markdown(f'<div class="ws-timeline">{"".join(items_html)}</div>', unsafe_allow_html=True)
 
 
-def render_audit_block(orchestrator: Orchestrator, case_id: str, allow_replay: bool = True) -> None:
-    entries = orchestrator.audit.entries_for_case(case_id)
+def render_audit_block(
+    audit: AuditLog,
+    case_id: str,
+    allow_replay: bool = True,
+    vertical_key: str | None = None,
+) -> None:
+    """Reading the log needs no model; replaying a case does.
+
+    So this takes the `AuditLog` and loads the four-agent pipeline only when
+    someone actually clicks Replay. On the deployed instance (0.15 CPU) that
+    is the difference between opening a case detail instantly and waiting on
+    three unpickles and a SHAP explainer build that most visitors never use.
+    """
+    entries = audit.entries_for_case(case_id)
     st.caption(f"{len(entries)} recorded step(s) for this case, hash-chained into the full audit log.")
     st.dataframe(
         pd.DataFrame(
@@ -215,14 +228,20 @@ def render_audit_block(orchestrator: Orchestrator, case_id: str, allow_replay: b
         hide_index=True,
     )
 
-    ok, bad_index = orchestrator.audit.verify_chain()
+    ok, bad_index = audit.verify_chain()
     if ok:
         st.markdown(design.badge("✓ HASH CHAIN VERIFIED", "success"), unsafe_allow_html=True)
     else:
         st.markdown(design.badge(f"✕ TAMPERING DETECTED at entry {bad_index}", "critical"), unsafe_allow_html=True)
 
-    if allow_replay and st.button("Replay this case", key=f"replay-{case_id}"):
-        replay_ok = orchestrator.audit.replay(case_id, orchestrator.analyst, orchestrator.compliance, orchestrator.manager)
+    if allow_replay and vertical_key and st.button("Replay this case", key=f"replay-{case_id}"):
+        # Deliberately imported here: replay is the one path that needs the
+        # risk model, and a module-level import would also make components
+        # depend on pipeline, which imports nothing from here.
+        from worksync.app.pipeline import get_orchestrator
+
+        orchestrator, _spec = get_orchestrator(vertical_key)
+        replay_ok = audit.replay(case_id, orchestrator.analyst, orchestrator.compliance, orchestrator.manager)
         if replay_ok:
             st.success("replay(): re-running this case reproduces the logged decision.")
         else:

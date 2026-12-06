@@ -220,8 +220,51 @@ VERTICALS: dict[str, Callable[[], VerticalSpec]] = {
 }
 
 
+@dataclass(frozen=True)
+class VerticalContext:
+    """Everything the read-only pages need, with **no risk model loaded**.
+
+    Scoring a case needs the model. Reading the audit log, showing the grey
+    band or counting rules does not — and five of the six pages only ever do
+    the latter. They were all going through `get_orchestrator`, which
+    instantiates the risk model: three artifacts unpickled and a SHAP
+    `TreeExplainer` built.
+
+    That was close to free on a laptop and expensive on the deployed
+    instance, which runs on **0.15 of a CPU**. The Overview page is the worst
+    case: it summarises every vertical, so landing on the app unpickled 18
+    artifacts and built six explainers before rendering a single number, and
+    held all six models resident afterwards — memory peaked at 479 MB of a
+    512 MB limit.
+
+    A model is now loaded only when a case is actually scored.
+    """
+
+    spec: VerticalSpec
+    audit: AuditLog
+    ruleset: Any
+    manager_config: Any
+
+
+@st.cache_resource(show_spinner=False)
+def get_context(vertical_key: str) -> VerticalContext:
+    """Audit log, ruleset and manager config for a vertical. No model."""
+    spec = VERTICALS[vertical_key]()
+    return VerticalContext(
+        spec=spec,
+        audit=AuditLog(spec.audit_path),
+        ruleset=load_ruleset(spec.rules_path),
+        manager_config=load_manager_config(spec.config_path),
+    )
+
+
 @st.cache_resource(show_spinner=False)
 def get_orchestrator(vertical_key: str) -> tuple[Orchestrator, VerticalSpec]:
+    """The full four-agent pipeline, risk model included.
+
+    Only needed to *score* a case. Everything read-only should use
+    `get_context`, which skips the model entirely.
+    """
     spec = VERTICALS[vertical_key]()
     ruleset = load_ruleset(spec.rules_path)
     config = load_manager_config(spec.config_path)
@@ -649,7 +692,7 @@ def build_narrative(result: CaseResult, grey_low: float, grey_high: float) -> st
     return " ".join(sentences)
 
 
-def reconstruct_case_result(orchestrator: Orchestrator, case_id: str) -> CaseResult | None:
+def reconstruct_case_result(audit: AuditLog, case_id: str) -> CaseResult | None:
     """Rebuilds a full CaseResult (risk + compliance + decision) for ANY
     case previously logged — even from a past app run, since it reads only
     the persisted, hash-chained audit log, not in-memory session state.
@@ -657,7 +700,7 @@ def reconstruct_case_result(orchestrator: Orchestrator, case_id: str) -> CaseRes
     historical cases, not just the one most recently run in this session.
     Returns None if the case's trace is incomplete (missing an agent step).
     """
-    entries = {e.agent.value: e for e in orchestrator.audit.entries_for_case(case_id)}
+    entries = {e.agent.value: e for e in audit.entries_for_case(case_id)}
     if not {"analyst", "compliance", "manager"} <= entries.keys():
         return None
     try:
@@ -678,8 +721,7 @@ def review_queue(vertical_key: str) -> ReviewQueue:
     else already signed off is exactly the failure a queue exists to stop.
     Construction is trivial; the audit log is read per call by design.
     """
-    orchestrator, _spec = get_orchestrator(vertical_key)
-    return ReviewQueue(orchestrator.audit)
+    return ReviewQueue(get_context(vertical_key).audit)
 
 
 def pending_across_verticals(
@@ -727,8 +769,9 @@ class VerticalAuditSummary:
 
 
 def summarize_audit_log(vertical_key: str) -> VerticalAuditSummary:
-    orchestrator, spec = get_orchestrator(vertical_key)
-    entries = orchestrator.audit.read_all()
+    context = get_context(vertical_key)
+    spec = context.spec
+    entries = context.audit.read_all()
     if not entries:
         return VerticalAuditSummary(
             key=vertical_key,
@@ -762,7 +805,7 @@ def summarize_audit_log(vertical_key: str) -> VerticalAuditSummary:
         if analyst_entry is not None:
             durations.append((manager_entry.timestamp - analyst_entry.timestamp).total_seconds())
 
-    ok, _ = orchestrator.audit.verify_chain()
+    ok, _ = context.audit.verify_chain()
 
     return VerticalAuditSummary(
         key=vertical_key,

@@ -16,7 +16,7 @@ from pathlib import Path
 import streamlit as st
 
 from worksync.app import design
-from worksync.app.pipeline import VERTICALS, get_orchestrator
+from worksync.app.pipeline import VERTICALS, get_context
 
 
 def _load_metadata(vertical_key: str) -> dict | None:
@@ -43,7 +43,7 @@ def render() -> None:
 
     for vertical_key, factory in VERTICALS.items():
         spec = factory()
-        orchestrator, _ = get_orchestrator(vertical_key)
+        context = get_context(vertical_key)
         metadata = _load_metadata(vertical_key)
 
         design.section_title(spec.label)
@@ -78,8 +78,8 @@ def render() -> None:
             for r in metadata["results"]:
                 st.markdown(f"**{r['model']}** — AUC {r['auc']:.3f} · KS {r['ks']:.3f} · Brier {r['brier']:.4f}")
 
-        low = orchestrator.manager.config.grey_band_lower
-        high = orchestrator.manager.config.grey_band_upper
+        low = context.manager_config.grey_band_lower
+        high = context.manager_config.grey_band_upper
         st.markdown(
             f"""
             <div style="display:flex; gap:.5rem; margin: .5rem 0 1.3rem 0;">

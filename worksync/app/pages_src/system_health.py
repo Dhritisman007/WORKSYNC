@@ -14,7 +14,7 @@ from __future__ import annotations
 import streamlit as st
 
 from worksync.app import design
-from worksync.app.pipeline import VERTICALS, artifacts_present, get_orchestrator, load_data
+from worksync.app.pipeline import VERTICALS, artifacts_present, get_context, load_data
 
 
 def _status_row(label: str, ok: bool, detail: str) -> None:
@@ -55,22 +55,22 @@ def render() -> None:
         )
 
         try:
-            orchestrator, _ = get_orchestrator(vertical_key)
-            rule_count = len(orchestrator.compliance.ruleset.rules)
+            context = get_context(vertical_key)
+            rule_count = len(context.ruleset.rules)
             _status_row(
                 "Compliance agent — ruleset",
                 True,
-                f"{rule_count} rule(s), version {orchestrator.compliance.ruleset.version}",
+                f"{rule_count} rule(s), version {context.ruleset.version}",
             )
             _status_row(
                 "Manager agent — config",
                 True,
-                f"grey band {orchestrator.manager.config.grey_band_lower:.0%}–{orchestrator.manager.config.grey_band_upper:.0%}",
+                f"grey band {context.manager_config.grey_band_lower:.0%}–{context.manager_config.grey_band_upper:.0%}",
             )
 
-            entries = orchestrator.audit.read_all()
+            entries = context.audit.read_all()
             if entries:
-                ok, bad_index = orchestrator.audit.verify_chain()
+                ok, bad_index = context.audit.verify_chain()
                 _status_row(
                     "Audit agent — log",
                     ok,

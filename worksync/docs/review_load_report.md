@@ -8,41 +8,41 @@ three categories have completely different owners and lumping them
 into one "escalation rate" invites the fallacy that retraining will
 fix a number set by RBI.
 
-- **mandated — 64%**: a hard rule whose basis is
+- **mandated — 69%**: a hard rule whose basis is
   `regulation`. Cannot be reduced; reducing it is a compliance breach.
-- **policy — 27%**: an internal-policy rule. The team set the
+- **policy — 24%**: an internal-policy rule. The team set the
   threshold, so the team can move it — a business decision with a
   measurable cost, not an engineering one.
-- **model — 9%**: the score landed in the grey band, or the
+- **model — 7%**: the score landed in the grey band, or the
   input guard could not vouch for it. The only part a better model shrinks.
 
 | vertical | cases | escalated | rate | mandated | policy | model |
 |---|---:|---:|---:|---:|---:|---:|
-| loan | 13 | 2 | 15% | 0 | 0 | 2 |
-| kyc_aml | 11 | 2 | 18% | 1 | 0 | 1 |
-| bnpl | 10 | 0 | 0% | 0 | 0 | 0 |
-| insurance | 11 | 9 | 82% | 0 | 9 | 0 |
-| collections | 24 | 2 | 8% | 2 | 0 | 0 |
-| credit_limit | 18 | 18 | 100% | 18 | 0 | 0 |
-| **all** | **87** | **33** | **38%** | **21** | **9** | **3** |
+| loan | 19 | 2 | 11% | 0 | 0 | 2 |
+| kyc_aml | 17 | 3 | 18% | 2 | 0 | 1 |
+| bnpl | 16 | 0 | 0% | 0 | 0 | 0 |
+| insurance | 17 | 11 | 65% | 0 | 11 | 0 |
+| collections | 30 | 5 | 17% | 5 | 0 | 0 |
+| credit_limit | 24 | 24 | 100% | 24 | 0 | 0 |
+| **all** | **123** | **45** | **37%** | **31** | **11** | **3** |
 
 ## Most common causes
 
 | count | cause |
 |---:|---|
-| 17 | hard rule (regulation): CL-CONSENT-001 |
-| 9 | hard rule (internal policy): INS-HIGHVALUE-001 |
+| 23 | hard rule (regulation): CL-CONSENT-001 |
+| 11 | hard rule (internal policy): INS-HIGHVALUE-001 |
+| 4 | soft rule (regulation): COLL-PARTIAL-001 |
 | 3 | score in the grey band |
-| 1 | hard rule (regulation): KYC-PEP-001 |
+| 2 | hard rule (regulation): KYC-PEP-001 |
 | 1 | soft rule (regulation): COLL-PARTIAL-001, COLL-AFFORD-001 |
-| 1 | soft rule (regulation): COLL-PARTIAL-001 |
 | 1 | hard rule (regulation): CL-CONSENT-001, CL-ARREARS-001 |
 
 ## What this means for "make the model better so review drops"
 
-Model-driven escalations are **9%** of the queue. Even a model that
+Model-driven escalations are **7%** of the queue. Even a model that
 never needed a human again would leave
-**91%** of the current queue standing, because those cases
+**93%** of the current queue standing, because those cases
 are escalated by compliance rules before the score is ever consulted.
 
 See `threshold_study_report.md` for what moving the model thresholds

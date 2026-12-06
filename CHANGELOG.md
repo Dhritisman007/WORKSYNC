@@ -2,6 +2,65 @@
 
 Design decisions and their reasons, logged as we go, for the project report.
 
+## Phase 10 — two measurement bugs and a silently ignored parameter (2026-12-06)
+
+Three defects that all have the same shape: a thing that looked like it was
+working, was checkable, and had never been checked.
+
+- **The demos were scoring their own training data.** Every
+  `run_samples.py` drew its cases with `df.sample()` over the whole
+  dataset, so roughly four in five were rows the model had been fitted on.
+  The reported AUCs in `docs/*_model_report.md` were always computed on the
+  proper test split — the *demo* was the leak, and the demo is what gets
+  screenshotted and shown in a viva. Now one shared `tools/holdout.py`
+  reproduces `train.py`'s split and all six demos draw from the held-out
+  rows only, forced bad cases included: a forced row is still a scored row.
+- **The split is recovered from the labels alone, which is sound and is
+  proved rather than asserted.** scikit-learn's stratified shuffle derives
+  the partition from `y`, `test_size` and `random_state` and never inspects
+  `X`, so a 20-case demo need not pay for a 308k-row feature build.
+  `tests/test_holdout.py` asserts, per vertical, that the cheap split
+  returns exactly the indices the full `train_test_split(X, y, idx, ...)`
+  call returns. Refactoring `threshold_study.py` onto the same helper
+  regenerated its report **byte-identically**, which is the other half of
+  the proof.
+- **`holdout_split` checks itself against the sealed metadata.** The
+  reproduced test-row count and seed must match what `metadata.json`
+  recorded at training time, or it raises. Reproducing a split is only
+  worth anything while nothing has drifted, and a silent mismatch would
+  reintroduce precisely the leak the module exists to prevent.
+- **The artifact seal covered a stale `metadata.json`.** Phase 7 put
+  `write_manifest` *before* the metadata write in all six `train.py`
+  files. Nothing caught it, because training is deterministic: the stale
+  digest kept matching until a retrain genuinely changed the metrics, at
+  which point a legitimate retrain looked like tampering and every model in
+  that vertical refused to load. **A tripwire that only passes while
+  nothing changes is not a tripwire.** Sealing now happens last, and
+  `test_training_seals_after_writing_every_artifact` asserts the ordering in
+  the source — `verify_directory` cannot catch this on its own, since disk
+  state stays self-consistent right up to the moment it matters. The test
+  was mutation-checked by reintroducing the bug.
+- **KYC's `subsample=0.8` had never done anything.** LightGBM only bags
+  every `subsample_freq` iterations and that defaults to 0, so the
+  parameter was silently ignored for the model's whole history —
+  predictions were bit-identical to omitting it. Enabling it with
+  `subsample_freq=1` lifts calibrated **AUC 0.6700 → 0.7103**, KS 0.2967 →
+  0.3186, Brier 0.1142 → 0.1123, and LightGBM now beats the XGBoost
+  baseline by a wider margin (0.7103 vs 0.6658). Checked for seed luck
+  before shipping: bagging wins on **5/5 independent splits and 5/5 model
+  seeds**, mean gain +0.024 AUC. The headline +0.040 on the shipped split
+  flatters it — seed 42 happened to sit at the low end of the no-bagging
+  range — so +0.024 is the number to quote.
+- **A better model *raised* KYC's review rate, and that is the correct
+  outcome.** Held-out review rate went 14.1% → 20.8% while missed bads fell
+  **67.4% → 53.2%**. Sharper separation moved cases out of "confidently
+  good" and into the ambiguous middle where they belong, so the queue grew
+  slightly and 14 points fewer genuinely risky applicants were waved
+  through. This directly contradicts the intuition behind Phase 9's
+  original request: a better model does not necessarily mean less human
+  review — it means review spent on the right cases. Worth stating plainly
+  because the opposite is the natural assumption.
+
 ## Phase 9 — how much human review is actually necessary (2026-12-06)
 
 Started as "make the model good enough that the human check becomes very

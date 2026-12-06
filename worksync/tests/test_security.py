@@ -8,6 +8,8 @@ fails. The comments say which failure each test is standing guard over.
 
 from __future__ import annotations
 
+import ast
+
 import importlib
 import json
 import shutil
@@ -72,6 +74,47 @@ def test_every_vertical_is_sealed_and_verifies(vertical):
     # files — i.e. the control is absent, not merely stale.
     digest = verify_directory(ARTIFACT_DIRS[vertical])
     assert len(digest) == 64
+
+
+@pytest.mark.parametrize("vertical", VERTICALS)
+def test_training_seals_after_writing_every_artifact(vertical):
+    """`write_manifest` must be the last thing `train.py` writes.
+
+    It originally ran before `metadata.json` was written, so the manifest
+    sealed the *previous* run's metadata. Nothing caught it: training is
+    deterministic, so the stale digest kept matching until a retrain actually
+    changed the metrics — at which point a legitimate retrain looked like
+    artifact tampering and every model in that vertical refused to load.
+
+    A tripwire that only passes while nothing changes is not a tripwire, and
+    `verify_directory` cannot catch this on its own: it is checked against
+    whatever is on disk, which is consistent right up until the moment it
+    matters. So the ordering is asserted in the source instead.
+    """
+    source = Path(f"worksync/verticals/{vertical}/model/train.py").read_text()
+    tree = ast.parse(source)
+
+    seal_lines, write_lines = [], []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        target = node.func
+        if isinstance(target, ast.Name) and target.id == "write_manifest":
+            seal_lines.append(node.lineno)
+        # joblib.dump(..., ARTIFACT_DIR / "x") and
+        # (ARTIFACT_DIR / "x").write_text(...). Scoped to calls that name
+        # ARTIFACT_DIR, so writing the report into docs/ afterwards is fine —
+        # the manifest only has to cover the sealed directory.
+        elif isinstance(target, ast.Attribute) and target.attr in {"dump", "write_text", "write_bytes"}:
+            if "ARTIFACT_DIR" in ast.get_source_segment(source, node):
+                write_lines.append(node.lineno)
+
+    assert len(seal_lines) == 1, f"{vertical}: expected exactly one write_manifest call"
+    assert write_lines, f"{vertical}: found no artifact writes to order against"
+    assert seal_lines[0] > max(write_lines), (
+        f"{vertical}/model/train.py seals at line {seal_lines[0]} but still writes "
+        f"artifacts at line {max(write_lines)} — the manifest would not cover it"
+    )
 
 
 @requires_artifacts

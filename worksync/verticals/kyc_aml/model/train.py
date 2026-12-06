@@ -110,7 +110,15 @@ def main() -> None:
         learning_rate=0.05,
         num_leaves=31,
         min_child_samples=15,
+        # `subsample` alone does nothing in LightGBM: row bagging only happens
+        # every `subsample_freq` iterations, and that defaults to 0 (never).
+        # This parameter was silently ignored for the model's whole history —
+        # predictions were bit-identical to not setting it at all. Enabling it
+        # is worth +0.024 calibrated AUC on average, and wins on 5/5
+        # independent splits and 5/5 model seeds, so it is a real effect
+        # rather than a lucky seed. See CHANGELOG Phase 10.
         subsample=0.8,
+        subsample_freq=1,
         colsample_bytree=0.8,
         scale_pos_weight=scale_pos_weight,
         random_state=SEED,
@@ -162,12 +170,6 @@ def main() -> None:
     joblib.dump(calibrated_lgbm, ARTIFACT_DIR / "lgbm_calibrated.joblib")
     joblib.dump(xgboost_model, ARTIFACT_DIR / "xgboost_baseline.joblib")
 
-    # Seal the artifacts we just wrote. The manifest sits outside the
-    # (gitignored) artifact directory and *is* tracked, so a retrain that
-    # changes the model necessarily shows up as a reviewable diff, and
-    # inference refuses to unpickle anything whose digest does not match.
-    manifest = write_manifest(ARTIFACT_DIR)
-    print(f"sealed artifacts -> {manifest} (commit this file)")
     (ARTIFACT_DIR / "metadata.json").write_text(
         json.dumps(
             {
@@ -181,6 +183,17 @@ def main() -> None:
             indent=2,
         )
     )
+
+    # Seal the artifacts, and do it *last* — after every file in the directory
+    # exists, metadata.json included. Sealing before that wrote a manifest
+    # covering the previous run's metadata, which went unnoticed because
+    # training is deterministic: the stale digest matched until a retrain
+    # genuinely changed the metrics. A tripwire that only passes while nothing
+    # changes is not a tripwire. The manifest sits outside the (gitignored)
+    # artifact directory and *is* tracked, so a retrain shows up as a
+    # reviewable diff, and inference refuses to unpickle a digest mismatch.
+    manifest = write_manifest(ARTIFACT_DIR)
+    print(f"sealed artifacts -> {manifest} (commit this file)")
 
     write_report(results, len(df), float(y.mean()), len(X_train), len(X_test))
     print(f"wrote {REPORT_PATH}")

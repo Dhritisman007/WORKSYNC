@@ -28,7 +28,7 @@ Run it yourself: `pytest worksync/tests/test_parity.py -v`.
 | **Adapter** (`verticals/<x>/adapter.py`) | Curated Home Credit columns + ratio features | Synthetic identity/device/screening fields | `Amount`/`Time`-derived + 28 anonymized PCA components, no categoricals | Interpretable columns + bucket→midpoint mapping for pre-binned strings |
 | **Model** (`verticals/<x>/model/`) | LightGBM (calibrated) + XGBoost baseline | same shape, smaller data | same shape, no categorical preprocessing branch | same shape |
 | **Rules** (`verticals/<x>/rules.yaml`) | 5 rules: KYC gap, DTI, age, leverage, missing doc | 5 rules: sanctions (hard reject), PEP (hard escalate), doc quality, adverse media, velocity | 2 rules: amount thresholds only (no invented meaning for opaque PCA features) | 5 rules incl. the project's first compound (`all`) condition |
-| **Config** (`verticals/<x>/manager_config.yaml`) | grey band 0.35–0.65 | grey band 0.35–0.65 | grey band 0.35–0.65 | grey band 0.35–0.65 |
+| **Config** (`verticals/<x>/manager_config.yaml`) | grey band 0.20–0.80 | grey band 0.20–0.80 | grey band 0.20–0.80 | grey band 0.20–0.80 |
 | **What did NOT change** | `core/agents/{analyst,compliance,manager,audit}.py`, `core/orchestrator.py`, `core/rule_engine/*`, `core/schemas/models.py` — identical across all four |
 
 ## Model metrics (real, from each vertical's own report — see `docs/<x>_model_report.md`)
@@ -36,7 +36,7 @@ Run it yourself: `pytest worksync/tests/test_parity.py -v`.
 | Vertical | AUC (calibrated LightGBM) | KS | Brier |
 |---|---|---|---|
 | Loan | 0.7562 | 0.3885 | 0.0678 |
-| KYC/AML | 0.6584 | 0.2470 | 0.1148 |
+| KYC/AML | 0.7103 | 0.3186 | 0.1123 |
 | Credit card/BNPL | 0.9357 | 0.8433 | 0.0009 |
 | Insurance claims | 0.7909 | 0.4979 | 0.0527 |
 

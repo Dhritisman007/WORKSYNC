@@ -111,6 +111,24 @@ Retraining or rebuilding bounds re-seals automatically; commit the resulting
 python -m worksync.tools.fit_input_bounds
 ```
 
+## Held-out data only
+
+The per-vertical demo scripts score **only rows held out of training**:
+
+```bash
+python -m worksync.verticals.loan.run_samples 20
+```
+
+`worksync/tools/holdout.py` reproduces each `train.py` split from the labels
+alone (scikit-learn's stratified shuffle never inspects `X`, which
+`tests/test_holdout.py` asserts per vertical) and checks the result against
+the row count and seed recorded in the sealed `metadata.json`. If the source
+data or the split parameters have changed since training, it raises rather
+than handing back rows the model may have been fitted on.
+
+This replaced whole-dataset sampling, which had been putting ~80% training
+rows into every demo.
+
 ## How much human review is necessary
 
 38% of cases escalate. `worksync/tools/review_load.py` classifies every

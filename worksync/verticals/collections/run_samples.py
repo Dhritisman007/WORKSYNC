@@ -10,27 +10,25 @@ from __future__ import annotations
 
 import sys
 
-import pandas as pd
-
 from worksync.core.agents.analyst import AnalystAgent
 from worksync.core.agents.audit import AuditLog
 from worksync.core.agents.compliance import ComplianceAgent
 from worksync.core.agents.manager import ManagerAgent, load_manager_config
 from worksync.core.orchestrator import Orchestrator
 from worksync.core.rule_engine.engine import load_ruleset
+from worksync.tools.holdout import holdout_split
 from worksync.verticals.collections.adapter import TARGET_COLUMN, row_to_case
 from worksync.verticals.collections.model.risk_model import CollectionsRiskModel
 
-DATA_PATH = "worksync/data/processed/collections_features.csv"
 AUDIT_PATH = "worksync/logs/audit/collections.jsonl"
 MODEL_VERSION = "collections-lgbm-0.1.0"
 
 
 def main(n: int = 20, seed: int = 42) -> None:
-    df = pd.read_csv(DATA_PATH)
-    stressed = df[df[TARGET_COLUMN] == 1].sample(n=2, random_state=seed)
-    rest = df.drop(stressed.index).sample(n=max(n - len(stressed), 0), random_state=seed)
-    sample = pd.concat([stressed, rest])
+    # Demo cases are drawn from the *held-out* test split only. Sampling the
+    # whole file would put ~80% training rows in the demo, and a model scoring
+    # rows it was fitted on looks sharper than it is. See tools/holdout.py.
+    sample = holdout_split("collections").sample(n, seed=seed, force_positive=2)
 
     ruleset = load_ruleset("worksync/verticals/collections/rules.yaml")
     config = load_manager_config("worksync/verticals/collections/manager_config.yaml")

@@ -61,16 +61,18 @@ recorded as the project went, not reconstructed afterward.
 | Vertical | Data | AUC (calibrated) | KS | Brier |
 |---|---|---|---|---|
 | Loan | Real (307,511 rows) + bureau.csv join | 0.7616 | 0.3953 | 0.0674 |
-| KYC/AML | Synthetic (5,000 rows) | 0.6700 | 0.2967 | 0.1142 |
+| KYC/AML | Synthetic (5,000 rows) | 0.7103 | 0.3186 | 0.1123 |
 | Credit card/BNPL | Real (284,807 rows) | 0.9357 | 0.8433 | 0.0009 |
 | Insurance claims | Real (15,420 rows) | 0.7909 | 0.4979 | 0.0527 |
 | Collections / early warning | Real (172,225 customers) | 0.7543 | 0.3910 | 0.0242 |
 | Credit limit increase | Real (93,872 cardholders) | 0.8665 | 0.5967 | 0.0175 |
 
-88 automated tests pass (grown from 69 at Phase 5 completion as the demo
-app gained upload-detection and canonicalization logic), including the
-9-test structural-parity suite, per-vertical unit and end-to-end tests,
-and Audit Agent tamper/replay tests.
+233 automated tests pass (grown from 69 at Phase 5 completion as the demo
+app gained upload-detection and canonicalization logic, then through the
+security hardening, the reviewer queue and the held-out-split work),
+including the 9-test structural-parity suite, per-vertical unit and
+end-to-end tests, Audit Agent tamper/replay tests, 53 security tests and a
+suite asserting the demos never score their own training rows.
 
 ## Key findings for the report
 

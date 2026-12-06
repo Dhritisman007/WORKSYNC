@@ -282,7 +282,7 @@ to be coupled to the choice of vertical.
 | Insurance | 0.7909 | real |
 | Loan | 0.7616 | real |
 | **Collections (new)** | **0.7543** | real |
-| KYC/AML | 0.6700 | synthetic |
+| KYC/AML | 0.7103 | synthetic |
 
 Both new verticals sit mid-table on real data with strict temporal splits
 and regulatory labels (RBI SMA-0), which is a stronger evidential basis

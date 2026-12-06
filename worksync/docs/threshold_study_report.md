@@ -19,7 +19,7 @@ numbers; see `core/agents/manager.py` for the full explanation.
 | vertical | base rate | review now | missed bads now | review at tolerance | missed bads |
 |---|---:|---:|---:|---:|---:|
 | loan | 8.07% | 9.2% | 67.0% | 80.8% | 3.8% |
-| kyc_aml | 14.10% | 14.1% | 67.4% | 99.2% | 0.0% |
+| kyc_aml | 14.10% | 20.8% | 53.2% | 97.7% | 0.0% |
 | bnpl | 0.17% | 0.1% | 27.6% | 0.0% | 85.7% |
 | insurance | 6.00% | 1.9% | 91.9% | 34.7% | 20.5% |
 | collections | 2.75% | 1.7% | 77.9% | 7.1% | 62.5% |
@@ -66,7 +66,7 @@ queue is set by a regulator.
 | vertical | review rate | bads in queue | top 25% reaches | top 50% reaches | top 75% reaches |
 |---|---:|---:|---:|---:|---:|
 | loan | 9.2% | 1624 | 36% | 59% | 81% |
-| kyc_aml | 22.5% | 49 | 29% | 63% | 80% |
+| kyc_aml | 24.6% | 53 | 34% | 66% | 87% |
 | bnpl | 0.1% | 36 | 33% | 69% | 89% |
 | insurance | 15.6% | 47 | 45% | 98% | 100% |
 | collections | 26.8% | 606 | 58% | 77% | 90% |

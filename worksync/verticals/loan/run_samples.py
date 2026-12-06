@@ -9,24 +9,25 @@ from __future__ import annotations
 
 import sys
 
-import pandas as pd
-
 from worksync.core.agents.analyst import AnalystAgent
 from worksync.core.agents.audit import AuditLog
 from worksync.core.agents.compliance import ComplianceAgent
 from worksync.core.agents.manager import ManagerAgent, load_manager_config
 from worksync.core.orchestrator import Orchestrator
 from worksync.core.rule_engine.engine import load_ruleset
+from worksync.tools.holdout import holdout_split
 from worksync.verticals.loan.adapter import row_to_case
 from worksync.verticals.loan.model.risk_model import LoanRiskModel
 
-DATA_PATH = "worksync/data/raw/loan/application_train.csv"
 AUDIT_PATH = "worksync/logs/audit/loan.jsonl"
 MODEL_VERSION = "loan-lgbm-0.1.0"
 
 
 def main(n: int = 20, seed: int = 42) -> None:
-    df = pd.read_csv(DATA_PATH).sample(n=n, random_state=seed).reset_index(drop=True)
+    # Demo cases are drawn from the *held-out* test split only. Sampling the
+    # whole file would put ~80% training rows in the demo, and a model scoring
+    # rows it was fitted on looks sharper than it is. See tools/holdout.py.
+    sample = holdout_split("loan").sample(n, seed=seed, force_positive=2)
 
     ruleset = load_ruleset("worksync/verticals/loan/rules.yaml")
     config = load_manager_config("worksync/verticals/loan/manager_config.yaml")
@@ -39,7 +40,7 @@ def main(n: int = 20, seed: int = 42) -> None:
     )
 
     outcomes = {"approve": 0, "reject": 0, "escalate": 0}
-    for _, row in df.iterrows():
+    for _, row in sample.iterrows():
         case = row_to_case(row)
         decision = orchestrator.run_case(case)
         outcomes[decision.outcome.value] += 1
@@ -56,7 +57,7 @@ def main(n: int = 20, seed: int = 42) -> None:
     print(f"audit log: {AUDIT_PATH}  ({len(all_entries)} entries, {len(all_entries) // 3} cases)")
     print(f"verify_chain() -> ok={ok}, first_bad_index={bad_index}")
 
-    sample_case_id = row_to_case(df.iloc[0]).case_id
+    sample_case_id = row_to_case(sample.iloc[0]).case_id
     replay_ok = orchestrator.audit.replay(
         sample_case_id, orchestrator.analyst, orchestrator.compliance, orchestrator.manager
     )

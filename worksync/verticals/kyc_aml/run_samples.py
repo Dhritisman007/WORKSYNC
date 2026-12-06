@@ -17,22 +17,27 @@ from worksync.core.agents.compliance import ComplianceAgent
 from worksync.core.agents.manager import ManagerAgent, load_manager_config
 from worksync.core.orchestrator import Orchestrator
 from worksync.core.rule_engine.engine import load_ruleset
+from worksync.tools.holdout import holdout_split
 from worksync.verticals.kyc_aml.adapter import row_to_case
 from worksync.verticals.kyc_aml.model.risk_model import KycAmlRiskModel
 
-DATA_PATH = "worksync/data/raw/kyc_aml/applicants.csv"
 AUDIT_PATH = "worksync/logs/audit/kyc_aml.jsonl"
 MODEL_VERSION = "kyc-aml-lgbm-0.1.0"
 
 
 def main(n: int = 20, seed: int = 42) -> None:
-    df = pd.read_csv(DATA_PATH)
+    # Demo cases are drawn from the *held-out* test split only. Sampling the
+    # whole file would put ~80% training rows in the demo, and a model scoring
+    # rows it was fitted on looks sharper than it is. See tools/holdout.py.
+    available = holdout_split("kyc_aml").rows
+
     # Force at least one PEP and one sanctions hit into the sample so the
-    # checkpoint demo actually exercises the hard-flag rules.
+    # checkpoint demo actually exercises the hard-flag rules. Both are picked
+    # from the held-out rows as well — a forced row is still a scored row.
     forced = pd.concat(
-        [df[df["sanctions_match"]].head(1), df[df["pep_match"]].head(1)]
+        [available[available["sanctions_match"]].head(1), available[available["pep_match"]].head(1)]
     )
-    rest = df.drop(forced.index).sample(n=max(n - len(forced), 0), random_state=seed)
+    rest = available.drop(forced.index).sample(n=max(n - len(forced), 0), random_state=seed)
     sample = pd.concat([forced, rest]).reset_index(drop=True)
 
     ruleset = load_ruleset("worksync/verticals/kyc_aml/rules.yaml")

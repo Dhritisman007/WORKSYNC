@@ -29,8 +29,9 @@ separately so it is never silently optimised away.
 ## The method
 
 For each vertical the training split is reproduced exactly — same seed,
-same stratification, same 80/20 as `train.py` — and the held-out test slice
-is scored with the **sealed** calibrated model. The numbers therefore come
+same stratification, same 80/20 as `train.py`, checked against the split
+recorded at training time (see `tools/holdout.py`) — and the held-out test
+slice is scored with the **sealed** calibrated model. The numbers therefore come
 from data the model has never seen, which is the only kind that means
 anything here. Scoring the training data would show a review rate that
 collapses to nearly zero and would be worthless.
@@ -62,18 +63,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
 
 from worksync.core.integrity import SealedArtifacts
-
-VERTICALS = ["loan", "kyc_aml", "bnpl", "insurance", "collections", "credit_limit"]
-
-LABEL_COLUMN = {
-    "loan": "TARGET",
-    "kyc_aml": "high_risk_label",
-    "bnpl": "Class",
-    "insurance": "FraudFound_P",
-}
+from worksync.tools.holdout import VERTICALS, holdout_split
 
 #: The risk appetite, stated rather than discovered. "Of the cases we wave
 #: through with no human involvement, at most this share may turn out bad."
@@ -104,20 +96,14 @@ class Scored:
 
 
 def score_holdout(vertical: str) -> Scored:
-    """Reproduce `train.py`'s test split and score it with the sealed model."""
+    """Score `train.py`'s held-out test split with the sealed model."""
     train = importlib.import_module(f"worksync.verticals.{vertical}.model.train")
-    adapter = importlib.import_module(f"worksync.verticals.{vertical}.adapter")
 
-    df = pd.read_csv(train.DATA_PATH)
-    label = LABEL_COLUMN.get(vertical) or adapter.TARGET_COLUMN
-    y = df[label].astype(int).to_numpy()
-    X = train.build_feature_matrix(df)
-
-    # Identical call to train.py's, so X_test here is literally the slice the
-    # reported AUC was computed on.
-    _X_train, X_test, _y_train, y_test = train_test_split(
-        X, y, test_size=0.2, stratify=y, random_state=train.SEED
-    )
+    holdout = holdout_split(vertical)
+    # The slice the reported AUC was computed on — `holdout_split` checks that
+    # it still matches the split recorded at training time.
+    X_test = train.build_feature_matrix(holdout.frame).iloc[holdout.test_index]
+    y_test = holdout.y
 
     artifacts = SealedArtifacts(train.ARTIFACT_DIR)
     preprocessor = artifacts.load("preprocessor.joblib")
@@ -296,17 +282,11 @@ def simulate_full_policy(vertical: str, scored: Scored) -> dict | None:
     manager = ManagerAgent(load_manager_config(f"worksync/verticals/{vertical}/manager_config.yaml"))
     _ = ComplianceAgent  # the agent is a thin wrapper; evaluate_ruleset is the work
 
-    df = pd.read_csv(train.DATA_PATH)
-    label = LABEL_COLUMN.get(vertical) or adapter.TARGET_COLUMN
-    y = df[label].astype(int).to_numpy()
-    X = train.build_feature_matrix(df)
-    idx = np.arange(len(df))
-    _a, _b, _c, _d, _e, test_idx = train_test_split(
-        X, y, idx, test_size=0.2, stratify=y, random_state=train.SEED
-    )
+    holdout = holdout_split(vertical)
+    test_idx = holdout.test_index
 
     takes_index = "index" in __import__("inspect").signature(adapter.row_to_case).parameters
-    records = df.to_dict("records")
+    records = holdout.frame.to_dict("records")
 
     outcomes, escalated, probs = [], [], []
     for position, row_index in enumerate(test_idx):

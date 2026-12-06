@@ -170,12 +170,6 @@ def main() -> None:
     joblib.dump(calibrated_lgbm, ARTIFACT_DIR / "lgbm_calibrated.joblib")
     joblib.dump(xgboost_model, ARTIFACT_DIR / "xgboost_baseline.joblib")
 
-    # Seal the artifacts we just wrote. The manifest sits outside the
-    # (gitignored) artifact directory and *is* tracked, so a retrain that
-    # changes the model necessarily shows up as a reviewable diff, and
-    # inference refuses to unpickle anything whose digest does not match.
-    manifest = write_manifest(ARTIFACT_DIR)
-    print(f"sealed artifacts -> {manifest} (commit this file)")
     (ARTIFACT_DIR / "metadata.json").write_text(
         json.dumps(
             {
@@ -189,6 +183,17 @@ def main() -> None:
             indent=2,
         )
     )
+
+    # Seal the artifacts, and do it *last* — after every file in the directory
+    # exists, metadata.json included. Sealing before that wrote a manifest
+    # covering the previous run's metadata, which went unnoticed because
+    # training is deterministic: the stale digest matched until a retrain
+    # genuinely changed the metrics. A tripwire that only passes while nothing
+    # changes is not a tripwire. The manifest sits outside the (gitignored)
+    # artifact directory and *is* tracked, so a retrain shows up as a
+    # reviewable diff, and inference refuses to unpickle a digest mismatch.
+    manifest = write_manifest(ARTIFACT_DIR)
+    print(f"sealed artifacts -> {manifest} (commit this file)")
 
     write_report(results, len(df), float(y.mean()), len(X_train), len(X_test))
     print(f"wrote {REPORT_PATH}")

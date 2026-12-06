@@ -17,8 +17,8 @@ correctness check, not a claim about real-world model performance.
 
 | Model | AUC | KS | Brier |
 |---|---|---|---|
-| lightgbm_raw | 0.6884 | 0.3553 | 0.1359 |
-| lightgbm_calibrated (primary) | 0.67 | 0.2967 | 0.1142 |
+| lightgbm_raw | 0.717 | 0.3419 | 0.1287 |
+| lightgbm_calibrated (primary) | 0.7103 | 0.3186 | 0.1123 |
 | xgboost_baseline | 0.6658 | 0.3094 | 0.1727 |
 
 ## Confusion matrix at 0.5 threshold
@@ -27,15 +27,15 @@ correctness check, not a claim about real-world model performance.
 
 |  | pred: low risk | pred: high risk |
 |---|---|---|
-| actual: low risk | 772 | 87 |
-| actual: high risk | 95 | 46 |
+| actual: low risk | 785 | 74 |
+| actual: high risk | 99 | 42 |
 
 **lightgbm_calibrated (primary)**
 
 |  | pred: low risk | pred: high risk |
 |---|---|---|
-| actual: low risk | 855 | 4 |
-| actual: high risk | 139 | 2 |
+| actual: low risk | 858 | 1 |
+| actual: high risk | 140 | 1 |
 
 **xgboost_baseline**
 

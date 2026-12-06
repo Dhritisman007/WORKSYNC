@@ -40,33 +40,52 @@ def _row_fingerprint(vertical_key: str, idx: int, row: Any) -> tuple:
     return (vertical_key, idx, items)
 
 
+#: Vertical cards per row on the selector. Four fits a desktop width; the
+#: grid wraps, so this is a layout choice and not a cap on how many
+#: verticals the page can show.
+CARDS_PER_ROW = 4
+
+
 def _step_select_vertical() -> str:
     design.section_title("Step 1 — Select vertical")
     st.session_state.setdefault("cs_vertical", "loan")
 
-    cols = st.columns(4)
-    for col, key in zip(cols, VERTICALS.keys()):
-        spec = VERTICALS[key]()
-        selected = st.session_state["cs_vertical"] == key
-        border = design.ACCENT if selected else design.BORDER
-        with col:
-            st.markdown(
-                f'<div class="ws-panel ws-panel-lift" style="border-color:{border}; border-width:1.5px; min-height:132px;">'
-                f'<div style="font-weight:600; font-size:13.5px;">{spec.label}</div>'
-                f'<div style="font-size:11.5px; color:{design.TEXT_MUTED}; margin-top:.4rem;">{spec.data_desc}</div>'
-                f'<div style="font-size:11.5px; color:{design.TEXT_FAINT}; margin-top:.25rem;">{spec.model_desc}</div>'
-                f'<div style="font-size:11.5px; color:{design.TEXT_FAINT};">{spec.rules_desc}</div>'
-                f"</div>",
-                unsafe_allow_html=True,
-            )
-            if st.button(
-                "Selected" if selected else "Select",
-                key=f"pick-{key}",
-                width="stretch",
-                type="primary" if selected else "secondary",
-            ):
-                st.session_state["cs_vertical"] = key
-                st.rerun()
+    # One row per CARDS_PER_ROW verticals, laid out over *all* of them.
+    #
+    # This was `zip(st.columns(4), VERTICALS.keys())`, and zip stops at the
+    # shorter argument — so when collections and credit_limit were added as
+    # verticals 5 and 6 they silently vanished from this page. Both were fully
+    # wired up and reachable everywhere else (Overview, Reviewer Queue, Models
+    # & Bands), so nothing looked broken; they just could not be submitted.
+    # Chunking the keys instead of zipping against a fixed column count means
+    # adding a seventh vertical needs no change here.
+    keys = list(VERTICALS.keys())
+    for start in range(0, len(keys), CARDS_PER_ROW):
+        row = keys[start : start + CARDS_PER_ROW]
+        # Pad the last row so a lone trailing card is card-width, not full-width.
+        cols = st.columns(CARDS_PER_ROW)
+        for col, key in zip(cols, row):
+            spec = VERTICALS[key]()
+            selected = st.session_state["cs_vertical"] == key
+            border = design.ACCENT if selected else design.BORDER
+            with col:
+                st.markdown(
+                    f'<div class="ws-panel ws-panel-lift" style="border-color:{border}; border-width:1.5px; min-height:132px;">'
+                    f'<div style="font-weight:600; font-size:13.5px;">{spec.label}</div>'
+                    f'<div style="font-size:11.5px; color:{design.TEXT_MUTED}; margin-top:.4rem;">{spec.data_desc}</div>'
+                    f'<div style="font-size:11.5px; color:{design.TEXT_FAINT}; margin-top:.25rem;">{spec.model_desc}</div>'
+                    f'<div style="font-size:11.5px; color:{design.TEXT_FAINT};">{spec.rules_desc}</div>'
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+                if st.button(
+                    "Selected" if selected else "Select",
+                    key=f"pick-{key}",
+                    width="stretch",
+                    type="primary" if selected else "secondary",
+                ):
+                    st.session_state["cs_vertical"] = key
+                    st.rerun()
 
     return st.session_state["cs_vertical"]
 

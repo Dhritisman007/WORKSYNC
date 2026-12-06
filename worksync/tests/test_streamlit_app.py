@@ -363,3 +363,40 @@ def test_every_page_module_is_reachable_from_the_navigation():
 
     unreachable = sorted(m for m in modules if f"{m}.render" not in shell)
     assert unreachable == [], f"page module(s) not registered in navigation: {unreachable}"
+
+
+def test_case_submission_offers_every_vertical():
+    """All six verticals must be submittable, not just the first four.
+
+    The selector was `zip(st.columns(4), VERTICALS.keys())`, and zip stops at
+    the shorter argument — so collections and credit_limit, added as verticals
+    5 and 6, silently disappeared from this page. Nothing looked broken: they
+    were wired up correctly and still appeared on Overview, Models & Bands and
+    the Reviewer Queue. They just could not be submitted, and the page gave no
+    hint that anything was missing.
+
+    Rendering the page and counting the picker buttons is what catches it;
+    reading the code is what missed it for two verticals.
+    """
+    import streamlit as st
+    from worksync.app.pipeline import VERTICALS
+    import worksync.app.pages_src.case_submission as page
+
+    picked = []
+    original = st.button
+
+    def record(label, *args, key=None, **kwargs):
+        if key and key.startswith("pick-"):
+            picked.append(key.removeprefix("pick-"))
+        return False
+
+    st.button = record
+    try:
+        page._step_select_vertical()
+    finally:
+        st.button = original
+
+    assert picked == list(VERTICALS), (
+        f"Case Submission offers {picked}, but the app has {list(VERTICALS)} — "
+        f"missing: {sorted(set(VERTICALS) - set(picked))}"
+    )

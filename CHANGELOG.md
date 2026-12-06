@@ -2,6 +2,26 @@
 
 Design decisions and their reasons, logged as we go, for the project report.
 
+## Phase 11a — two verticals were unreachable from the demo (2026-12-06)
+
+Spotted on the deployed app: Case Submission offered four verticals, not
+six.
+
+- **`zip(st.columns(4), VERTICALS.keys())` silently truncated.** `zip` stops
+  at the shorter argument, so when collections and credit_limit were added
+  as verticals 5 and 6 they vanished from the only page that can submit a
+  case. Both were wired up correctly and still appeared on Overview, Models
+  & Bands and the Reviewer Queue, so nothing looked broken — the page simply
+  rendered four cards and gave no hint that two were missing. Replaced with
+  a grid that chunks over *all* the keys, so a seventh vertical needs no
+  change here.
+- **The test renders the page and counts the picker buttons**, because
+  reading the code is exactly what missed this for two whole phases. It was
+  mutation-checked by truncating the list again, and fails with
+  `missing: ['collections', 'credit_limit']`.
+- Worth noting how it was found: not by the 277 tests, and not by review —
+  by looking at the running app. Every automated check passed throughout.
+
 ## Phase 11 — making it deployable (2026-12-06)
 
 Deployment turned out to be mostly a question about what the repository is

@@ -17,7 +17,8 @@ that claim against a prediction written beforehand. See
 actually cost, and the two assumptions it broke.
 
 See `worksync/docs/manager_authority.md` for the Manager Agent's decision
-authority, and `CHANGELOG.md` for the log of design decisions.
+authority, `worksync/docs/security_model.md` for the threat model and what is
+*not* defended, and `CHANGELOG.md` for the log of design decisions.
 
 ## Setup
 
@@ -64,6 +65,41 @@ A multi-page BFSI decisioning console:
 
 Needs each vertical's data + trained model artifacts in place first (see
 `worksync/verticals/<x>/README.md`).
+
+## Security
+
+`worksync/docs/security_model.md` is the full write-up. In brief:
+
+- **Model artifacts are sealed.** `joblib` uses pickle, so loading a model
+  executes code; every artifact is verified against a SHA-256 manifest before
+  it is unpickled. The manifest lives *outside* the gitignored artifact
+  directory and so is tracked in git — that, rather than the hashing, is what
+  gives it force.
+- **Inputs are bounds-checked** against each model's own training data, since
+  type validation does not catch `income_total = 1e20` and trees do not
+  extrapolate. An out-of-distribution input yields confidence band
+  `unreliable_input`, which the Manager's existing rules already escalate.
+- **Audit entries bind content digests**, not just version strings, so a
+  decision names the exact rules and artifacts that produced it.
+- **Gaming resistance is measured, not asserted** — see
+  `worksync/docs/gaming_sensitivity_report.md`.
+
+Verify:
+
+```bash
+python -m worksync.tools.seal_artifacts --check
+```
+
+```bash
+python -m pytest worksync/tests/test_security.py -v
+```
+
+Retraining or rebuilding bounds re-seals automatically; commit the resulting
+`artifacts.sha256` diff.
+
+```bash
+python -m worksync.tools.fit_input_bounds
+```
 
 ## Project report
 

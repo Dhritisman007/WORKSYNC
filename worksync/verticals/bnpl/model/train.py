@@ -28,7 +28,9 @@ from sklearn.metrics import brier_score_loss, confusion_matrix, roc_auc_score, r
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
+from worksync.core.integrity import write_manifest
 from worksync.verticals.bnpl.adapter import NUMERIC_FEATURES, engineer_features
+
 
 SEED = 42
 DATA_PATH = Path("worksync/data/raw/bnpl/creditcard.csv")
@@ -140,6 +142,13 @@ def main() -> None:
     joblib.dump(lgbm, ARTIFACT_DIR / "lgbm_base.joblib")
     joblib.dump(calibrated_lgbm, ARTIFACT_DIR / "lgbm_calibrated.joblib")
     joblib.dump(xgboost_model, ARTIFACT_DIR / "xgboost_baseline.joblib")
+
+    # Seal the artifacts we just wrote. The manifest sits outside the
+    # (gitignored) artifact directory and *is* tracked, so a retrain that
+    # changes the model necessarily shows up as a reviewable diff, and
+    # inference refuses to unpickle anything whose digest does not match.
+    manifest = write_manifest(ARTIFACT_DIR)
+    print(f"sealed artifacts -> {manifest} (commit this file)")
     (ARTIFACT_DIR / "metadata.json").write_text(
         json.dumps(
             {

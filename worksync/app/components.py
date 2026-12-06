@@ -63,6 +63,23 @@ def render_risk_block(result: CaseResult) -> None:
             ("Model", result.risk.model_name, result.risk.model_version, None),
         ]
     )
+    if result.risk.input_findings:
+        # Shown above the attributions, not below: when the input is out of
+        # distribution, the SHAP explanation is an explanation of an
+        # extrapolation, and the reviewer needs to know that before reading it.
+        st.markdown(
+            design.badge("INPUT OUTSIDE TRAINING RANGE", "warning"), unsafe_allow_html=True
+        )
+        st.caption(
+            "The model was asked to score values it was never trained on, so the score below "
+            "is an extrapolation. This is why the case was escalated."
+        )
+        findings_df = pd.DataFrame(
+            [(f["feature"], f["kind"].replace("_", " "), f["detail"]) for f in result.risk.input_findings],
+            columns=["feature", "finding", "detail"],
+        )
+        st.dataframe(findings_df, hide_index=True, use_container_width=True)
+
     st.markdown("**Top SHAP attributions**")
     st.caption("Positive bars pushed the risk score up; negative bars pulled it down.")
     attr_df = pd.DataFrame(

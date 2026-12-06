@@ -12,6 +12,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, model_validator
 
+from worksync.core.integrity import sha256_bytes
 from worksync.core.rule_engine.conditions import evaluate_condition, referenced_fields
 from worksync.core.schemas.models import ComplianceFlag, Severity
 
@@ -58,11 +59,24 @@ class RuleSet(BaseModel):
     version: str
     vertical: str
     rules: list[RuleDef]
+    #: sha256 of the YAML file this ruleset was loaded from, or "" when it was
+    #: built in memory (tests). `version` is a string the file asserts about
+    #: itself and can be left stale by an edit; this cannot. The Audit Agent
+    #: records it so a logged decision names the rules that actually ran.
+    content_digest: str = ""
 
 
 def load_ruleset(path: str | Path) -> RuleSet:
-    data = yaml.safe_load(Path(path).read_text())
-    return RuleSet.model_validate(data)
+    """Load and digest a ruleset file.
+
+    The digest is taken over the raw bytes rather than the parsed structure.
+    That means a reformat or a comment change alters it — intentionally: the
+    auditable unit is "the file that was deployed", and a comment stating why
+    a threshold is 0.35 is part of the rule's meaning in a regulated review.
+    """
+    raw = Path(path).read_bytes()
+    data = yaml.safe_load(raw.decode("utf-8"))
+    return RuleSet.model_validate({**data, "content_digest": sha256_bytes(raw)})
 
 
 def evaluate_ruleset(ruleset: RuleSet, context: dict[str, Any]) -> list[ComplianceFlag]:

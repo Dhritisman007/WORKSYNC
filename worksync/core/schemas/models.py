@@ -13,7 +13,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 
 class Vertical(str, Enum):
@@ -93,6 +93,14 @@ class RiskOutput(BaseModel):
     risk_probability: float = Field(ge=0.0, le=1.0)
     confidence_band: str
     top_attributions: list[ShapAttribution] = Field(default_factory=list)
+    # Why the confidence band may read "unreliable_input": each entry names a
+    # feature whose value fell outside what the model was trained on. Carried
+    # on the risk output (rather than raised) so the reason reaches both the
+    # audit log and the human reviewing the escalation — an escalation whose
+    # cause is not recorded is not much better than a silent auto-decision.
+    # Kept as plain dicts to avoid core.schemas importing core.input_guard;
+    # the shape is core.input_guard.InputFinding.
+    input_findings: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class ComplianceFlag(BaseModel):
@@ -146,6 +154,19 @@ class AuditEntry(BaseModel):
     timestamp: datetime
     model_version: str | None = None
     ruleset_version: str | None = None
+    # Content digests, added in schema 1.1.0. The *_version fields above are
+    # self-reported strings: editing rules.yaml without bumping its `version`
+    # leaves the log claiming the old ruleset ran. These two bind the entry to
+    # the actual bytes — `ruleset_digest` is sha256 of the rules.yaml file as
+    # loaded, `model_digest` is sha256 of the artifact manifest that sealed the
+    # model binaries. A decision can therefore be tied to the exact rules and
+    # artifacts that produced it, not merely to what they called themselves.
+    #
+    # Optional because the one place that legitimately has neither is the
+    # Manager entry (it consumes the other agents' outputs rather than loading
+    # rules or a model), and because schema-1.0.0 entries predate the fields.
+    model_digest: str | None = None
+    ruleset_digest: str | None = None
     payload: dict[str, Any]
     prev_hash: str
     entry_hash: str

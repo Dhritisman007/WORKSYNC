@@ -300,3 +300,50 @@ rank would be decorative.
 This is the project's cleanest example of the Manager Agent authority
 question being settled by the regulator rather than by the team, and it is
 worth raising in the viva against `docs/manager_authority.md`.
+
+---
+
+## 5. Postscript: Phase 7 added to `core/`, on a different axis
+
+Phase 7 (security hardening) added two new modules to `core/`:
+`integrity.py` and `input_guard.py`, plus two fields on `AuditEntry` and one
+on `RuleSet`. That is a far larger change to `core/` than either new vertical
+required, and it would be dishonest to leave this document implying the core
+had stopped changing.
+
+The distinction that keeps the central claim intact is **which axis the
+change lies on**. The claim this experiment tested is specifically:
+
+> adding a **vertical** requires no structural change to `core/`.
+
+That still holds, and Phase 7 did not weaken it — it is evidence for a
+related property. The new modules are **vertical-agnostic**: `integrity.py`
+hashes files without knowing what is in them, and `input_guard.py` compares
+against bounds supplied per vertical as a sealed artifact. Neither branches
+on `vertical`, so `test_core_has_no_vertical_specific_branching` passes
+unchanged. Both were written once and all six verticals picked them up by
+construction.
+
+What that demonstrates is the *other* half of the architecture's value, which
+this experiment was not designed to measure and which is arguably the more
+useful half for a report:
+
+- **A cross-cutting change is also paid for once.** Artifact verification was
+  one 200-line module plus a one-line change to each vertical's loader. In a
+  per-vertical-pipeline design it would have been six separate
+  implementations, and the realistic outcome of that is that two of them
+  drift or get skipped.
+- **The guard needed no change to the decision logic at all.** It works by
+  setting a confidence band the Manager already escalates on. A shared,
+  explicit precedence order turned out to be extensible in a way nobody
+  designed for, which is the most interesting single result of Phase 7.
+
+One prediction this document got wrong by omission, worth recording: it
+framed core stability purely as *resistance to change*. Phase 7 shows the
+property that actually paid off was *change happening in one place* — the
+same structure, measured from the other direction.
+
+The honest summary of both phases together: adding a vertical cost 2 lines of
+`core/`; adding a security control to every vertical cost 2 new core modules
+and 6 one-line call-site edits. Neither number is zero, and both are small
+because the same boundary holds in both directions.

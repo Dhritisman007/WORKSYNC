@@ -28,8 +28,24 @@ from worksync.core.schemas.models import (
 GENESIS_HASH = "0" * 64
 
 
+#: Fields introduced in audit schema 1.1.0. An entry written under 1.0.0 was
+#: hashed over a serialization that did not contain them, so they must be
+#: excluded when re-hashing such an entry or every pre-existing log would fail
+#: verification the moment the schema grew. The rule is simply "hash the fields
+#: that existed when the entry was written", with the entry's own
+#: `schema_version` deciding which set that is.
+#:
+#: This is the general shape of the problem: a hash chain commits to a
+#: *serialization*, so any schema change is a breaking change unless the
+#: hashing is version-aware. Worth knowing before adding a field here.
+_FIELDS_ADDED_IN_1_1_0 = frozenset({"model_digest", "ruleset_digest"})
+
+
 def _hash_entry(entry_without_hash: AuditEntry, prev_hash: str) -> str:
-    canonical = entry_without_hash.model_dump_json(exclude={"entry_hash"})
+    exclude = {"entry_hash"}
+    if entry_without_hash.schema_version == "1.0.0":
+        exclude |= _FIELDS_ADDED_IN_1_1_0
+    canonical = entry_without_hash.model_dump_json(exclude=exclude)
     return hashlib.sha256((canonical + prev_hash).encode("utf-8")).hexdigest()
 
 
@@ -59,6 +75,8 @@ class AuditLog:
         payload: dict[str, Any],
         model_version: str | None = None,
         ruleset_version: str | None = None,
+        model_digest: str | None = None,
+        ruleset_digest: str | None = None,
         timestamp: datetime | None = None,
     ) -> AuditEntry:
         prev_hash = self._last_hash()
@@ -70,6 +88,8 @@ class AuditLog:
             timestamp=timestamp or datetime.now(timezone.utc),
             model_version=model_version,
             ruleset_version=ruleset_version,
+            model_digest=model_digest,
+            ruleset_digest=ruleset_digest,
             payload=payload,
             prev_hash=prev_hash,
             entry_hash="",

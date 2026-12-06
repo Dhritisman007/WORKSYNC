@@ -6,11 +6,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 import shap
 
+from worksync.core.input_guard import UNRELIABLE_INPUT_BAND, load_guard
+from worksync.core.integrity import SealedArtifacts
 from worksync.core.schemas.models import CaseRecord, RiskOutput, ShapAttribution
 from worksync.verticals.bnpl.adapter import NUMERIC_FEATURES
 from worksync.verticals.bnpl.model.train import ARTIFACT_DIR, MODEL_VERSION, confidence_band
@@ -18,9 +19,19 @@ from worksync.verticals.bnpl.model.train import ARTIFACT_DIR, MODEL_VERSION, con
 
 class BnplRiskModel:
     def __init__(self, artifact_dir: Path = ARTIFACT_DIR):
-        self.preprocessor = joblib.load(artifact_dir / "preprocessor.joblib")
-        self.base_model = joblib.load(artifact_dir / "lgbm_base.joblib")
-        self.calibrated_model = joblib.load(artifact_dir / "lgbm_calibrated.joblib")
+        # Verify-then-load. `SealedArtifacts.__init__` checks every artifact
+        # against the version-controlled manifest and raises IntegrityError
+        # *before* anything is unpickled. Unpickling executes code, so the
+        # check is worthless unless it happens first.
+        artifacts = SealedArtifacts(artifact_dir)
+        self.artifacts_digest = artifacts.manifest_digest
+        # Out-of-distribution guard, fitted by
+        # `python -m worksync.tools.fit_input_bounds`. None if this vertical's
+        # artifacts predate the bounds file; a test asserts that never happens.
+        self._guard = load_guard(artifact_dir)
+        self.preprocessor = artifacts.load("preprocessor.joblib")
+        self.base_model = artifacts.load("lgbm_base.joblib")
+        self.calibrated_model = artifacts.load("lgbm_calibrated.joblib")
         self._explainer = shap.TreeExplainer(self.base_model)
 
     def predict(self, case: CaseRecord) -> RiskOutput:
@@ -32,6 +43,17 @@ class BnplRiskModel:
 
         probability = float(self.calibrated_model.predict_proba(Xt_dense)[0, 1])
         band = confidence_band(probability)
+
+        # Check the input the model was just handed against the range it was
+        # trained on. A finding does not change the probability — the number
+        # is what the model says — it changes what we claim to know about it.
+        # `UNRELIABLE_INPUT_BAND` is in no vertical's `high_confidence_bands`,
+        # so the Manager's existing "not high confidence escalates" rule sends
+        # the case to a human without the Manager needing to know this guard
+        # exists.
+        findings = self._guard.check(case.features) if self._guard else []
+        if findings:
+            band = UNRELIABLE_INPUT_BAND
 
         shap_values = self._explainer.shap_values(Xt_dense)
         if isinstance(shap_values, list):
@@ -56,4 +78,5 @@ class BnplRiskModel:
             risk_probability=round(probability, 6),
             confidence_band=band,
             top_attributions=attributions,
+            input_findings=[f.model_dump() for f in findings],
         )

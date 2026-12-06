@@ -73,6 +73,13 @@ class Orchestrator:
             AgentName.ANALYST,
             {"input": case_payload, "output": risk_env.payload},
             model_version=self.model_version,
+            # Read off the risk model rather than passed in by every caller,
+            # for the same reason ruleset_version is read off the ruleset
+            # below: the object that owns the fact should supply it. `getattr`
+            # because RiskModel is a structural protocol — a model that loads
+            # nothing from disk (the parity test's stub) has no artifacts to
+            # digest, and that is a legitimate absence, not an error.
+            model_digest=getattr(self.analyst.model, "artifacts_digest", None),
         )
         if on_step:
             on_step("analyst")
@@ -86,6 +93,7 @@ class Orchestrator:
             AgentName.COMPLIANCE,
             {"input": case_payload, "output": compliance_env.payload},
             ruleset_version=self.compliance.ruleset.version,
+            ruleset_digest=self.compliance.ruleset.content_digest or None,
         )
         if on_step:
             on_step("compliance")

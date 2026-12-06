@@ -27,6 +27,7 @@ from worksync.core.agents.compliance import ComplianceAgent
 from worksync.core.agents.manager import ManagerAgent, load_manager_config
 from worksync.core.orchestrator import CaseResult, Orchestrator
 from worksync.core.rule_engine.engine import load_ruleset
+from worksync.core.input_guard import UNRELIABLE_INPUT_BAND
 from worksync.core.schemas.models import CaseRecord, ComplianceFlags, Decision, RiskOutput, Severity
 
 OUTCOME_STYLE = {
@@ -259,18 +260,68 @@ def _ensure_id(row: Any, id_col: str | None, idx: int) -> Any:
     return row
 
 
+#: Upload limits. An untrusted file is parsed in-process by pandas, so the
+#: limits are what stand between a visitor and the app's memory. 8 MiB is
+#: comfortably above any plausible case file (the largest sample CSV here is
+#: a few hundred KiB) and far below what would exhaust a laptop.
+MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+#: Row cap. The app scores uploaded rows one at a time with SHAP, which costs
+#: real time per row, so a large file is a denial-of-service against the demo
+#: whether or not it was meant as one.
+MAX_UPLOAD_ROWS = 1_000
+#: Column cap. A pathological file with a hundred thousand columns would make
+#: the fuzzy vertical detector — which compares every uploaded column against
+#: every vertical's expected columns — quadratic enough to hang.
+MAX_UPLOAD_COLUMNS = 500
+
+
+class UploadTooLarge(ValueError):
+    """An upload exceeded a resource limit. Distinct from a parse failure so
+    the UI can say which happened: "this file is too big" and "this file is
+    not valid CSV" need different fixes from the person uploading."""
+
+
 def parse_uploaded_file(uploaded) -> pd.DataFrame:
     """Accepts a raw CSV (one or more rows) or JSON (one record, or a list
     of records) in the vertical's own raw column format — the same format
     its Kaggle/synthetic source file uses, not the engineered CaseRecord
     feature names. Returns a DataFrame so the rest of the app can treat an
-    uploaded row exactly like a sample-dataset row."""
+    uploaded row exactly like a sample-dataset row.
+
+    Size is checked *before* parsing, which is the whole point: `json.load`
+    and `pd.read_csv` both materialise the file in memory, so a limit applied
+    to the parsed result would be enforced after the damage. The row and
+    column caps are then applied to the parsed frame, since neither is
+    knowable from the byte count — a 2 MiB CSV can hold a million rows.
+    """
+    size = getattr(uploaded, "size", None)
+    if size is not None and size > MAX_UPLOAD_BYTES:
+        raise UploadTooLarge(
+            f"file is {size / 1024 / 1024:.1f} MiB; the limit is "
+            f"{MAX_UPLOAD_BYTES / 1024 / 1024:.0f} MiB"
+        )
+
     name = uploaded.name.lower()
     if name.endswith(".json"):
         data = json.load(uploaded)
         records = data if isinstance(data, list) else [data]
-        return pd.DataFrame(records)
-    return pd.read_csv(uploaded)
+        frame = pd.DataFrame(records)
+    else:
+        # nrows caps the parse itself rather than truncating afterwards, so an
+        # enormous CSV is never fully read into memory. One extra row is read
+        # so that "more rows than the limit" is distinguishable from "exactly
+        # the limit", and reported rather than silently dropped.
+        frame = pd.read_csv(uploaded, nrows=MAX_UPLOAD_ROWS + 1)
+
+    if len(frame) > MAX_UPLOAD_ROWS:
+        raise UploadTooLarge(
+            f"file has more than {MAX_UPLOAD_ROWS:,} rows; submit a smaller batch"
+        )
+    if len(frame.columns) > MAX_UPLOAD_COLUMNS:
+        raise UploadTooLarge(
+            f"file has {len(frame.columns):,} columns; the limit is {MAX_UPLOAD_COLUMNS:,}"
+        )
+    return frame
 
 
 _FUZZY_THRESHOLD = 0.88  # SequenceMatcher ratio; empirically high enough to
@@ -509,6 +560,20 @@ def build_narrative(result: CaseResult, grey_low: float, grey_high: float) -> st
             f"This case was escalated because the risk score ({prob:.1%}) fell inside the "
             f"configured grey band ({grey_low:.0%}–{grey_high:.0%}), where the Manager agent is "
             "not authorized to decide automatically."
+        )
+    elif band == UNRELIABLE_INPUT_BAND:
+        # Distinguished from ordinary low confidence on purpose. Both arrive
+        # as reason code LOW_CONFIDENCE, but "the model is unsure" and "the
+        # input is outside anything the model was trained on" call for
+        # different things from the reviewer, and conflating them would hide
+        # the more serious of the two.
+        offenders = ", ".join(
+            f"`{f['feature']}`" for f in result.risk.input_findings[:3]
+        ) or "one or more fields"
+        sentences.append(
+            f"This case was escalated because its input could not be trusted to the model: "
+            f"{offenders} fell outside the range of values the model was trained on, so its "
+            f"score ({prob:.1%}) is an extrapolation rather than a prediction."
         )
     elif "LOW_CONFIDENCE" in reasons:
         sentences.append(

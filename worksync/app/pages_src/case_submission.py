@@ -28,6 +28,7 @@ from worksync.app.pipeline import (
     classify_upload,
     get_orchestrator,
     load_data,
+    UploadTooLarge,
     parse_uploaded_file,
 )
 from worksync.core.orchestrator import CaseResult, Orchestrator
@@ -130,6 +131,11 @@ def _step_case_data(vertical_key: str) -> tuple[Any, int, str]:
 
     try:
         upload_df = parse_uploaded_file(uploaded)
+    except UploadTooLarge as exc:
+        # Reported separately from a parse failure: "too big" is actionable by
+        # the person uploading, "unparseable" usually is not.
+        st.error(f"`{uploaded.name}` was rejected: {exc}.")
+        st.stop()
     except Exception as exc:
         st.error(f"Couldn't parse `{uploaded.name}`: {exc}")
         st.stop()

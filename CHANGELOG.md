@@ -2,6 +2,79 @@
 
 Design decisions and their reasons, logged as we go, for the project report.
 
+## Phase 7 — security hardening (2026-12-06)
+
+Prompted by the midterm panel asking how we know an external attack cannot
+weaken the models. Investigating before building changed the answer: the
+most severe exposure had nothing to do with model accuracy. Full write-up in
+`worksync/docs/security_model.md`.
+
+- **18 unverified `joblib.load` calls were the worst finding.** joblib uses
+  pickle, and unpickling executes code — a `.joblib` file is a program
+  wearing a data extension. Anyone able to write to `model/artifacts/` had
+  code execution, not merely a degraded model. New `core/integrity.py` seals
+  each vertical's artifacts with a SHA-256 manifest verified *before*
+  anything is unpickled.
+- **The manifest's location is the design, not the hashing.** Digests sit at
+  `model/artifacts.sha256`, outside the gitignored artifact directory and
+  therefore tracked in git. Tampering with an artifact fails the check;
+  tampering with the manifest to match shows up as a reviewable diff. Stated
+  honestly: content integrity is not authentication, and someone with commit
+  access defeats it.
+- **Audit entries bound only version *strings*.** Editing `rules.yaml`
+  without bumping its `version` left the log truthfully recording a lie.
+  Schema 1.1.0 adds `ruleset_digest` (sha256 of the file's raw bytes) and
+  `model_digest` (sha256 of the artifact manifest).
+- **A hash chain commits to a serialization, so adding a field is a breaking
+  change.** All 1,083 existing audit entries would have failed verification.
+  `_hash_entry` is now version-aware — hash the fields that existed when the
+  entry was written. Logs now hold mixed 1.0.0/1.1.0 chains that verify
+  across the join.
+- **Inputs were type-checked, never sanity-checked.** `income_total = 1e20`
+  was a valid case, and trees do not extrapolate — they report a leaf as if
+  they had seen a thousand such applicants. New `core/input_guard.py` gates
+  on bounds fitted from each model's own training data.
+- **`OneHotEncoder(handle_unknown="ignore")` was failing silently.** An
+  unseen category became an all-zeros row — "no information" — with no
+  error, warning or log entry. The guard checks the encoder's own fitted
+  `categories_`, so it cannot drift out of step with the model.
+- **The guard needed no change to the Manager.** It sets the confidence band
+  to `unreliable_input`, which no vertical lists in `high_confidence_bands`,
+  so the existing "not high confidence escalates" rule routes the case to a
+  human. Reusing a reviewed decision path beat adding an unreviewed branch
+  to the one component whose precedence order is deliberately fixed in code.
+- **Two bugs found by measuring rather than by reading.** Percentile gating
+  flagged `deductible = 300`, the observed *minimum* of the insurance data —
+  so the gate now takes its boundary from the observed range and only its
+  scale from percentiles. Then `value is None` missed pandas' float `nan`,
+  making every missing bureau record look like an injected non-finite value:
+  **48.6% false positives on the loan vertical's own training data.** After
+  the fix, 1 in 12,000 (0.01%), with all four attack classes still caught.
+  A safety control whose false-positive rate is unmeasured is not known to
+  be a safety control.
+- **Measured gaming resistance instead of asserting it**
+  (`worksync/docs/gaming_sensitivity_report.md`). Attacks are clamped to the
+  training maximum so the input guard cannot fire — a liar stays plausible,
+  which is what distinguishes them from a vandal — and applied to the *raw*
+  row so engineered ratios recompute as they would for a real applicant.
+  Over 1,500 applications (117 not auto-approved): best achievable lie flips
+  **25.6%** (claimed car ownership); the attested `EXT_SOURCE_2` carries
+  **47.0%**, about **1.8x** the leverage. The claim is about the feature set,
+  not model accuracy. Not a clean bill of health: 25.6% from one plausible
+  lie is substantial, and attesting car ownership and education would help
+  more than any model change.
+- **Upload limits** (8 MiB / 1,000 rows / 500 columns). Size is checked
+  before parsing, since `pd.read_csv` materialises the file; over-size is
+  rejected rather than truncated, because scoring 1,000 rows of a 10,000-row
+  file and reporting success would mean the operator believes cases were
+  decided that never were.
+- **Documented what is still undefended**, including the one that undercuts
+  the rest: the hash chain has no external anchor, so an attacker who
+  rewrites the *whole* log can recompute every hash and pass
+  `verify_chain()`. Chaining detects partial edits, not wholesale
+  replacement.
+- 53 new tests (174 total).
+
 ## Phase 6 — verticals 5 and 6, and the extensibility experiment (2026-12-06)
 
 - **Prediction committed before implementation** (`ed298a8`), so the

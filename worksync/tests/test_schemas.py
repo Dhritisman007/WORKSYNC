@@ -1,4 +1,5 @@
 from worksync.core.schemas.models import (
+    SCHEMA_VERSION,
     CaseRecord,
     ComplianceFlag,
     ComplianceFlags,
@@ -26,8 +27,16 @@ def test_case_record_fits_every_vertical_without_schema_changes():
     bnpl = make_case(Vertical.BNPL, {"txn_count_30d": 12, "avg_txn_amount": 340.5})
     insurance = make_case(Vertical.INSURANCE, {"claim_amount": 2200, "claim_type": "auto"})
 
-    for case in (loan, kyc, bnpl, insurance):
-        assert case.schema_version == "1.0.0"
+    cases = (loan, kyc, bnpl, insurance)
+
+    # The claim under test is that there is exactly *one* schema version in
+    # play across every vertical — no per-vertical variant crept in. Compared
+    # against SCHEMA_VERSION rather than a hardcoded literal, so a deliberate
+    # schema bump (1.0.0 -> 1.1.0 added audit content digests) doesn't read as
+    # a parity failure, while a per-vertical override still would.
+    assert {case.schema_version for case in cases} == {SCHEMA_VERSION}
+
+    for case in cases:
         round_tripped = CaseRecord.model_validate_json(case.model_dump_json())
         assert round_tripped == case
 

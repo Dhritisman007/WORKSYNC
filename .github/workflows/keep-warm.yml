@@ -1,0 +1,73 @@
+# Keeps the deployed demo from cold-starting in front of an audience.
+#
+# Render spins down a free web service after 15 minutes without inbound
+# traffic, and spinning back up "takes about one minute" (render.com/docs/free).
+# For a viva or a shared link that is the difference between a dead minute and
+# an app that is simply there. This workflow sends a cheap HTTP request often
+# enough that the service never goes idle long enough to be spun down.
+#
+# ## Why a daytime window and not 24/7
+#
+# Render grants 750 free instance hours per *workspace* per calendar month, and
+# suspends every free web service in the workspace once they are gone. A 31-day
+# month is 744 hours, so keeping one service awake around the clock would spend
+# effectively the whole allowance and leave nothing for anything else. The
+# window below is ~16 hours a day (about 496 hours a month), which leaves real
+# headroom. Outside it the app still works — the first visitor just pays the
+# cold start.
+#
+# Times are UTC; 02:00-17:59 UTC is 07:30-23:29 IST.
+#
+# ## Why every 5 minutes for a 15-minute timeout
+#
+# GitHub's scheduled workflows are best-effort and run late under load, and a
+# tick that slips past 15 minutes lets the service spin down anyway. Extra runs
+# cost no extra instance hours, since the service is already up throughout the
+# window, so the margin is free.
+#
+# ## Caveats worth knowing
+#
+# - Render's docs do not say anything either way about keeping a free service
+#   awake with external pings. This stays inside the published instance-hour
+#   allowance, which is the limit they do document, but it is not a sanctioned
+#   feature and could stop working.
+# - GitHub disables scheduled workflows in a repository after 60 days with no
+#   commits. If the demo goes quiet for two months, re-enable this in the
+#   Actions tab.
+# - This is a free-tier workaround. A paid Render instance or Streamlit
+#   Community Cloud has no spin-down and needs none of this.
+
+name: Keep the demo warm
+
+on:
+  schedule:
+    - cron: "*/5 2-17 * * *"
+  workflow_dispatch: # so it can be warmed by hand before a demo
+
+# Nothing here reads or writes the repository.
+permissions: {}
+
+# A late run must not stack on top of the next scheduled one.
+concurrency:
+  group: keep-warm
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the health endpoint
+        env:
+          # Streamlit's own health check: it returns "ok" without running the
+          # app script, so this wakes the service without doing real work.
+          URL: https://worksync-ai-2w42.onrender.com/_stcore/health
+        run: |
+          # A cold start takes about a minute, so the first attempt may well
+          # time out. Retry rather than reporting a failure for a service that
+          # is merely waking up.
+          curl --fail --silent --show-error \
+               --max-time 120 \
+               --retry 5 --retry-delay 15 --retry-all-errors \
+               --write-out 'HTTP %{http_code} in %{time_total}s\n' \
+               "$URL"

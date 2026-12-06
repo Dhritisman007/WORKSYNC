@@ -489,3 +489,83 @@ def test_no_page_zips_columns_against_a_list():
         "zip() against st.columns() drops items past the column count — "
         f"use design.card_grid instead: {offenders}"
     )
+
+
+def test_customer_action_rules_name_real_rules():
+    """`CUSTOMER_ACTION_RULES` holds rule ids as plain strings.
+
+    Nothing in the type system ties them to the rule sets, so renaming or
+    deleting a rule would leave this list pointing at an id that no longer
+    exists — and the symptom would be silent: those cases would quietly
+    rejoin the reviewer's queue with no error anywhere.
+    """
+    from worksync.app.pipeline import CUSTOMER_ACTION_RULES, VERTICALS, get_context
+
+    known = set()
+    for key in VERTICALS:
+        known.update(rule.id for rule in get_context(key).ruleset.rules)
+
+    unknown = sorted(CUSTOMER_ACTION_RULES - known)
+    assert unknown == [], f"CUSTOMER_ACTION_RULES names rules that do not exist: {unknown}"
+
+
+def test_customer_action_rules_are_hard_and_escalate():
+    """A customer-action rule only reaches the queue via the hard-flag branch.
+
+    `awaiting_customer` reads `hard_flags`, so a rule listed here that was
+    soft, or that rejected rather than escalated, would never match and the
+    split would silently do nothing.
+    """
+    from worksync.app.pipeline import CUSTOMER_ACTION_RULES, VERTICALS, get_context
+
+    for key in VERTICALS:
+        for rule in get_context(key).ruleset.rules:
+            if rule.id in CUSTOMER_ACTION_RULES:
+                assert rule.severity.value == "hard", f"{rule.id} is not a hard rule"
+                assert rule.action == "escalate", f"{rule.id} does not escalate"
+
+
+def test_a_case_needing_a_reviewer_too_stays_in_the_reviewer_queue():
+    """Partial match must not move a case out of the reviewer's queue.
+
+    A credit-limit case that also trips CL-ARREARS-001 has something a human
+    genuinely must judge. Requiring *every* hard flag to be customer-action
+    is what makes that safe, and it is the condition most likely to be
+    loosened by someone simplifying the helper.
+    """
+    from datetime import datetime, timezone
+
+    from worksync.app.pipeline import awaiting_customer
+    from worksync.core.review import PendingReview
+    from worksync.core.schemas.models import Vertical
+
+    def item(flags):
+        return PendingReview(
+            case_id="c",
+            vertical=Vertical.CREDIT_LIMIT,
+            escalated_at=datetime.now(timezone.utc),
+            hard_flags=flags,
+        )
+
+    assert awaiting_customer(item(["CL-CONSENT-001"])) is True
+    assert awaiting_customer(item(["CL-CONSENT-001", "CL-ARREARS-001"])) is False
+    # No hard flag at all means it escalated on the score or the input guard,
+    # which is squarely the reviewer's.
+    assert awaiting_customer(item([])) is False
+
+
+def test_the_split_keeps_every_case_exactly_once():
+    """A partition must not lose or duplicate a pending case.
+
+    The headline KPI is built from the two halves, so a case dropped here
+    would simply stop being counted as outstanding anywhere.
+    """
+    from worksync.app.pipeline import pending_across_verticals, split_pending_by_who_acts
+
+    pending = pending_across_verticals()
+    for_reviewer, for_customer = split_pending_by_who_acts(pending)
+
+    assert len(for_reviewer) + len(for_customer) == len(pending)
+    assert [p for p in pending if p in for_reviewer or p in for_customer] == pending
+    # And the real log should exercise both sides, or this test proves little.
+    assert for_customer, "no customer-action cases in the committed audit log"

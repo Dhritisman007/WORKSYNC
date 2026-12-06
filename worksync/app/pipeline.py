@@ -724,6 +724,57 @@ def review_queue(vertical_key: str) -> ReviewQueue:
     return ReviewQueue(get_context(vertical_key).audit)
 
 
+#: Hard rules whose escalation is waiting on the *customer*, not on a
+#: reviewer.
+#:
+#: CL-CONSENT-001 fires on every credit-limit case, because RBI (Digital
+#: Lending) Directions, 2025 para 7(ii) forbids any automatic increase
+#: "unless an explicit request is received, evaluated and kept on record
+#: from the borrower". The assessment is finished and the recommendation
+#: stands; what is missing is the cardholder asking. No reviewer can supply
+#: that, so counting these cases as "awaiting review" overstates the
+#: reviewer's backlog and buries the escalations somebody can actually act
+#: on.
+#:
+#: This lives in the app layer deliberately. It changes nothing about the
+#: decision, the Manager Agent, the Decision schema or the audit log — the
+#: outcome really is `escalate` and is recorded as such. It is a
+#: presentation distinction only. A `resolved_by:` field on the rule in
+#: rules.yaml would express it better and per-vertical, but that is a
+#: ruleset schema change; this is the smaller step.
+#:
+#: `test_customer_action_rules_name_real_rules` asserts every id here still
+#: exists, so a renamed or deleted rule cannot leave this list silently
+#: pointing at nothing.
+CUSTOMER_ACTION_RULES = frozenset({"CL-CONSENT-001"})
+
+
+def awaiting_customer(item: PendingReview) -> bool:
+    """True when every hard flag on a pending case is waiting on the customer.
+
+    Requires *all* hard flags to be customer-action rules: a credit-limit
+    case that also tripped CL-ARREARS-001 has something a reviewer genuinely
+    must look at, and must stay in the reviewer's queue.
+    """
+    return bool(item.hard_flags) and all(
+        flag in CUSTOMER_ACTION_RULES for flag in item.hard_flags
+    )
+
+
+def split_pending_by_who_acts(
+    pending: list[tuple[str, PendingReview]],
+) -> tuple[list[tuple[str, PendingReview]], list[tuple[str, PendingReview]]]:
+    """Partition a merged queue into (for the reviewer, for the customer).
+
+    Order within each side is preserved, so both keep the merged queue's
+    highest-risk-first sort.
+    """
+    reviewer, customer = [], []
+    for key, item in pending:
+        (customer if awaiting_customer(item) else reviewer).append((key, item))
+    return reviewer, customer
+
+
 def pending_across_verticals(
     vertical_keys: list[str] | None = None,
 ) -> list[tuple[str, PendingReview]]:

@@ -8,7 +8,12 @@ from __future__ import annotations
 import streamlit as st
 
 from worksync.app import design
-from worksync.app.pipeline import VERTICALS, pending_across_verticals, summarize_audit_log
+from worksync.app.pipeline import (
+    VERTICALS,
+    pending_across_verticals,
+    split_pending_by_who_acts,
+    summarize_audit_log,
+)
 
 OUTCOME_LABELS = {"approve": "Approved", "reject": "Rejected", "escalate": "Escalated"}
 
@@ -43,7 +48,15 @@ def render() -> None:
         duration_values = [s.avg_processing_seconds for s in summaries if s.avg_processing_seconds is not None]
         avg_duration = sum(duration_values) / len(duration_values) if duration_values else None
 
-        awaiting = len(pending_across_verticals())
+        # Two different kinds of "pending", kept apart because they ask
+        # different people for something. `awaiting` is the reviewer's real
+        # backlog; `awaiting_consent` is finished assessments that cannot
+        # proceed until the cardholder asks for the increase (see
+        # pipeline.CUSTOMER_ACTION_RULES). Adding them together made the
+        # reviewer's queue look half again as long as it is.
+        for_reviewer, for_customer = split_pending_by_who_acts(pending_across_verticals())
+        awaiting = len(for_reviewer)
+        awaiting_consent = len(for_customer)
         design.kpi_row(
             [
                 ("Total cases", f"{total_cases:,}", "across all verticals", None),
@@ -57,8 +70,14 @@ def render() -> None:
                 (
                     "Awaiting review",
                     f"{awaiting:,}",
-                    "unreviewed escalations",
+                    "a reviewer can action",
                     design.CRITICAL if awaiting else design.SUCCESS,
+                ),
+                (
+                    "Pending customer request",
+                    f"{awaiting_consent:,}",
+                    "assessed, awaiting consent",
+                    design.WARNING if awaiting_consent else None,
                 ),
                 ("Avg. risk score", f"{avg_risk:.1%}" if avg_risk is not None else "—", None, None),
                 (

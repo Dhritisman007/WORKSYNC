@@ -23,6 +23,7 @@ from worksync.app import design
 from worksync.app.pipeline import (
     VERTICALS,
     pending_across_verticals,
+    split_pending_by_who_acts,
     reconstruct_case_result,
     get_context,
     read_only,
@@ -253,36 +254,82 @@ def render() -> None:
         st.info("Select at least one vertical.")
         return
 
-    queue = pending_across_verticals(selected)
+    # Split before counting anything. Cases held up by a hard rule that only
+    # the customer can satisfy — a credit-limit increase nobody has asked
+    # for — are finished assessments, not work for a reviewer. Leaving them
+    # in made this queue read as 45 outstanding when 22 were actionable, and
+    # buried those 22 among them. See pipeline.CUSTOMER_ACTION_RULES.
+    for_reviewer, for_customer = split_pending_by_who_acts(pending_across_verticals(selected))
 
-    hard_flagged = sum(1 for _k, i in queue if i.has_hard_flag)
-    untrusted = sum(1 for _k, i in queue if i.input_untrusted)
-    oldest = min((i.escalated_at for _k, i in queue), default=None)
+    hard_flagged = sum(1 for _k, i in for_reviewer if i.has_hard_flag)
+    untrusted = sum(1 for _k, i in for_reviewer if i.input_untrusted)
+    oldest = min((i.escalated_at for _k, i in for_reviewer), default=None)
 
     design.kpi_row(
         [
-            ("Awaiting review", str(len(queue)), None, design.WARNING if queue else design.SUCCESS),
+            (
+                "Awaiting review",
+                str(len(for_reviewer)),
+                "a reviewer can action",
+                design.WARNING if for_reviewer else design.SUCCESS,
+            ),
+            (
+                "Pending customer request",
+                str(len(for_customer)),
+                "not reviewer-actionable",
+                design.WARNING if for_customer else None,
+            ),
             ("With hard flags", str(hard_flagged), None, design.CRITICAL if hard_flagged else None),
             ("Untrusted input", str(untrusted), None, design.CRITICAL if untrusted else None),
             ("Oldest", oldest.strftime("%Y-%m-%d") if oldest else "—", None, None),
         ]
     )
 
-    if not queue:
+    if not for_reviewer and not for_customer:
         st.markdown(design.badge("✓ QUEUE CLEAR — no escalations outstanding", "success"), unsafe_allow_html=True)
         design.section_title("Reviewed")
         _render_history(selected)
         return
 
+    options = ["All", "Hard flags only", "Untrusted input only"]
+    if for_customer:
+        options.append("Pending customer request")
     filter_choice = st.radio(
         "Show",
-        options=["All", "Hard flags only", "Untrusted input only"],
+        options=options,
         horizontal=True,
+        help=(
+            "The first three views cover escalations a reviewer can resolve. "
+            "'Pending customer request' holds assessed cases waiting on the "
+            "customer — a credit-limit increase cannot be applied until the "
+            "cardholder asks for it, so no decision here would be valid."
+        ),
     )
-    if filter_choice == "Hard flags only":
-        queue = [(k, i) for k, i in queue if i.has_hard_flag]
+
+    if filter_choice == "Pending customer request":
+        queue = for_customer
+    elif filter_choice == "Hard flags only":
+        queue = [(k, i) for k, i in for_reviewer if i.has_hard_flag]
     elif filter_choice == "Untrusted input only":
-        queue = [(k, i) for k, i in queue if i.input_untrusted]
+        queue = [(k, i) for k, i in for_reviewer if i.input_untrusted]
+    else:
+        queue = for_reviewer
+
+    if filter_choice == "Pending customer request":
+        st.info(
+            "These assessments are complete and the recommendation stands. What is "
+            "missing is the customer's explicit request, which RBI (Digital Lending) "
+            "Directions, 2025 para 7(ii) requires on record before any credit-limit "
+            "increase. Nothing a reviewer records here can substitute for it."
+        )
+    elif not queue and for_customer:
+        st.markdown(
+            design.badge("✓ NOTHING AWAITING A REVIEWER", "success"), unsafe_allow_html=True
+        )
+        st.caption(
+            f"{len(for_customer)} case(s) remain pending the customer's own request — "
+            f"see the 'Pending customer request' view."
+        )
 
     order = st.radio(
         "Order",

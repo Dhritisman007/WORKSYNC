@@ -152,6 +152,14 @@ warnings, history — and simply refuses decisions. Work the queue locally.
 Set it via Streamlit secrets as above, or `WORKSYNC_READ_ONLY=1` in the
 environment. It defaults to **off**, so local development is unaffected.
 
+### Or on Render
+
+`render.yaml` is a Blueprint with the same settings: **New → Blueprint** →
+point it at this repo. The free plan spins the instance down when idle, so
+the first request after a quiet period takes ~30–60 s to wake, and 512 MB is
+tight once LightGBM, SHAP and pandas are all resident — if the instance is
+OOM-killed while browsing several verticals, that limit is the reason.
+
 ### Rebuilding the committed slices
 
 ```bash

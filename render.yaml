@@ -1,0 +1,34 @@
+# Render Blueprint. Deploy with: New → Blueprint → point at this repo.
+#
+# The equivalent on Streamlit Community Cloud is in README.md; both set the
+# same two things that matter — Python 3.13 (the version the committed model
+# pickles were produced under) and WORKSYNC_READ_ONLY, without which anyone
+# holding the URL could sign off escalated cases in the Reviewer Queue.
+services:
+  - type: web
+    name: worksync-ai
+    runtime: python
+    plan: free
+    region: singapore
+    branch: master
+    buildCommand: pip install -r requirements.txt
+    # $PORT is assigned by Render; 0.0.0.0 is required or the health check
+    # cannot reach the container.
+    startCommand: >-
+      streamlit run worksync/app/streamlit_app.py
+      --server.port $PORT
+      --server.address 0.0.0.0
+      --server.headless true
+    healthCheckPath: /_stcore/health
+    envVars:
+      # Match the environment the artifacts were pickled under. A scikit-learn
+      # or LightGBM version skew on unpickle warns or fails, and requirements
+      # are pinned for the same reason.
+      - key: PYTHON_VERSION
+        value: 3.13.9
+      # The app has no login, so reviewed_by would be an unverified claim.
+      # Read-only renders the queue and refuses decisions. See README.
+      - key: WORKSYNC_READ_ONLY
+        value: "1"
+      - key: PYTHONPATH
+        value: "."

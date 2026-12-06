@@ -8,3 +8,11 @@ font = "sans serif"
 
 [client]
 toolbarMode = "viewer"
+
+[server]
+headless = true
+
+[browser]
+# This app is a demo over public BFSI datasets, but it is still someone's
+# project running on someone's machine — no usage pings by default.
+gatherUsageStats = false

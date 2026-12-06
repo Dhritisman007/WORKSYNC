@@ -64,6 +64,8 @@ recorded as the project went, not reconstructed afterward.
 | KYC/AML | Synthetic (5,000 rows) | 0.6700 | 0.2967 | 0.1142 |
 | Credit card/BNPL | Real (284,807 rows) | 0.9357 | 0.8433 | 0.0009 |
 | Insurance claims | Real (15,420 rows) | 0.7909 | 0.4979 | 0.0527 |
+| Collections / early warning | Real (172,225 customers) | 0.7543 | 0.3910 | 0.0242 |
+| Credit limit increase | Real (93,872 cardholders) | 0.8665 | 0.5967 | 0.0175 |
 
 88 automated tests pass (grown from 69 at Phase 5 completion as the demo
 app gained upload-detection and canonicalization logic), including the
@@ -72,12 +74,22 @@ and Audit Agent tamper/replay tests.
 
 ## Key findings for the report
 
-1. **Zero `core/` changes were needed across four structurally different
+1. **Two lines of `core/` changed across six structurally different
    datasets** — one with no categorical features and no entity identifier
    (BNPL), one entirely synthetic (KYC/AML), one with heavily pre-binned
-   string columns (insurance). This is the strongest evidence for the
-   framework-first claim: the datasets differ maximally, the core doesn't
-   move at all.
+   string columns (insurance), and two built from behavioural time series
+   rather than rows (collections, credit limit). Both of those lines are
+   members of the closed `Vertical` enum; no agent, the orchestrator, the
+   rule engine or the audit log moved at all.
+
+   Verticals 5 and 6 are the only ones that actually test this, because
+   verticals 1-4 were written while the core was still being designed. They
+   were built against a cost prediction committed beforehand
+   (`docs/extensibility_experiment.md`): the `core/` prediction was exactly
+   right, the code-volume prediction was 24% low, and two assumptions broke
+   that nobody had written down — threshold defaults do not transfer across
+   base rates, and the upload detector silently relied on verticals having
+   disjoint column schemas.
 2. **Every compliance rule declares its basis.** A `regulation` rule cites
    the section as copied from the regulator's official text, with the source
    URL and the date it was checked; an `internal_policy` rule is a threshold

@@ -1,0 +1,17 @@
+# Credit-limit vertical's Manager Agent thresholds. Precedence logic itself
+# (core/agents/manager.py) is identical to every other vertical.
+#
+# These values are almost decorative here, and that is itself the finding:
+# CL-CONSENT-001 is an always-true hard rule (RBI forbids a unilateral
+# limit increase), so every case escalates on the hard-flag branch before
+# the score is ever consulted. The score still runs, is still logged, and
+# still ranks cases for the reviewer — it just cannot decide alone.
+#
+# The bands below are kept at this vertical's own base rate (1.97%) so the
+# recorded confidence_band stays meaningful in the audit log, rather than
+# labelling every case "high" the way the inherited 0.35/0.65 band would.
+grey_band_lower: 0.0254
+grey_band_upper: 1.0
+high_confidence_bands:
+  - high
+escalate_on_soft_flag: true

@@ -182,12 +182,37 @@ def _collections_spec() -> VerticalSpec:
     )
 
 
+def _credit_limit_spec() -> VerticalSpec:
+    from worksync.verticals.credit_limit import adapter as credit_limit_adapter
+    from worksync.verticals.credit_limit.model.risk_model import CreditLimitRiskModel
+
+    return VerticalSpec(
+        label="Credit Limit Increase",
+        short_label="Credit Limit",
+        icon="◑",
+        data_desc="Card behaviour (Home Credit card balances)",
+        model_desc="LightGBM + XGBoost, calibrated",
+        rules_desc="RBI Credit Card Directions",
+        data_path=Path("worksync/data/processed/credit_limit_features.csv"),
+        rules_path="worksync/verticals/credit_limit/rules.yaml",
+        config_path="worksync/verticals/credit_limit/manager_config.yaml",
+        audit_path=Path("worksync/logs/audit/credit_limit.jsonl"),
+        model_version="credit-limit-lgbm-0.1.0",
+        load_risk_model=CreditLimitRiskModel,
+        row_to_case=credit_limit_adapter.row_to_case,
+        label_col=credit_limit_adapter.TARGET_COLUMN,
+        id_col="SK_ID_CURR",
+        raw_columns=tuple(credit_limit_adapter.RAW_COLUMNS),
+    )
+
+
 VERTICALS: dict[str, Callable[[], VerticalSpec]] = {
     "loan": _loan_spec,
     "kyc_aml": _kyc_aml_spec,
     "bnpl": _bnpl_spec,
     "insurance": _insurance_spec,
     "collections": _collections_spec,
+    "credit_limit": _credit_limit_spec,
 }
 
 

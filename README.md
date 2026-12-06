@@ -1,13 +1,20 @@
 # WorkSync.AI
 
 A reusable four-agent framework for automated risk scoring, regulatory
-compliance checking, decisioning and audit logging, reused across four BFSI
+compliance checking, decisioning and audit logging, reused across six BFSI
 verticals: loan approval, KYC/AML onboarding, credit card/BNPL decisioning,
-and insurance claims.
+insurance claims, collections / early warning, and credit-limit increases.
 
 **Core claim:** the same Compliance, Manager and Audit agents run every
-vertical unchanged. Adding a vertical needs only a new data adapter, model,
-rule set and config file under `worksync/verticals/<name>/`.
+vertical unchanged. Adding a vertical needs a new data adapter, model, rule
+set and config file under `worksync/verticals/<name>/`, plus one line
+registering it in the `Vertical` enum — that enum is closed, so the claim is
+"no *structural* change to the core", not "no change at all".
+
+Verticals 5 and 6 were built after the core was frozen, specifically to test
+that claim against a prediction written beforehand. See
+`worksync/docs/extensibility_experiment.md` for what was predicted, what it
+actually cost, and the two assumptions it broke.
 
 See `worksync/docs/manager_authority.md` for the Manager Agent's decision
 authority, and `CHANGELOG.md` for the log of design decisions.

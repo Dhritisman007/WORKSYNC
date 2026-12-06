@@ -29,7 +29,7 @@ from worksync.core.schemas.models import CaseRecord, RiskOutput, ShapAttribution
 
 CORE_DIR = Path("worksync/core")
 
-VERTICALS = ["loan", "kyc_aml", "bnpl", "insurance", "collections"]
+VERTICALS = ["loan", "kyc_aml", "bnpl", "insurance", "collections", "credit_limit"]
 
 RULES_PATHS = {v: f"worksync/verticals/{v}/rules.yaml" for v in VERTICALS}
 CONFIG_PATHS = {v: f"worksync/verticals/{v}/manager_config.yaml" for v in VERTICALS}

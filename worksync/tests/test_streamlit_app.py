@@ -320,12 +320,18 @@ def test_columns_shared_between_verticals_are_not_treated_as_evidence():
         ["AMT_INCOME_TOTAL", "AMT_CREDIT", "AMT_ANNUITY", "CODE_GENDER"]
     ).status == "ambiguous"
 
-    # Adding collections-distinctive behavioural columns settles it.
+    # `max_dpd_obs` is NOT a good discriminator: collections and
+    # credit_limit both aggregate it from the same source. Columns shared
+    # by two verticals are shared no matter how behavioural they look.
+    assert "max_dpd_obs" in shared
+
+    # Columns genuinely unique to collections do settle it.
     decided = classify_upload(
-        ["AMT_INCOME_TOTAL", "AMT_CREDIT", "max_dpd_obs", "arrears_rate", "dpd_trend"]
+        ["AMT_INCOME_TOTAL", "arrears_rate", "dpd_trend", "late_payment_rate"]
     )
     assert decided.status == "declared"
     assert decided.best.key == "collections"
+    assert decided.runner_up.distinctive == 0
 
 
 def test_collections_sample_is_declared_not_confused_with_loan():

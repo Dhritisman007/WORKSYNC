@@ -15,3 +15,4 @@ worksync/verticals/*/model/artifacts/
 # macOS AppleDouble files (this drive is exFAT)
 ._*
 worksync/logs/audit/collections_test.jsonl
+worksync/logs/audit/credit_limit_test.jsonl

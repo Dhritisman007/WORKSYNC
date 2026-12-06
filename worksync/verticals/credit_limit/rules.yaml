@@ -1,0 +1,115 @@
+# Credit-limit-increase rules. Same `basis` convention as every other
+# vertical (see verticals/loan/rules.yaml).
+#
+# This vertical has the strongest regulatory constraint of the six, and it
+# constrains the *architecture*, not just a threshold: RBI's Credit Card
+# and Debit Card Directions, 2022 para 11(b) states that card-issuers
+# "shall not unilaterally upgrade credit cards and enhance credit limits".
+#
+# So an "approve" here can never mean "the limit was raised". It means
+# "eligible to be offered an increase, subject to the cardholder's explicit
+# consent". CL-CONSENT-001 encodes that as an always-on hard rule, which is
+# why it has a condition that is true for every case: the constraint is
+# unconditional in the regulation, so it is unconditional here.
+version: "0.1.0"
+vertical: credit_limit
+
+rules:
+  - id: CL-CONSENT-001
+    description: >
+      A limit increase can never be applied automatically. This assessment
+      produces an eligibility recommendation only; the increase requires
+      the cardholder's explicit consent before it takes effect.
+    source_regulation: >
+      RBI Master Direction – Credit Card and Debit Card – Issuance and
+      Conduct Directions, 2022 (RBI/2022-23/92,
+      DoR.AUT.REC.No.27/24.01.041/2022-23, updated 7 Mar 2024), para 11(b)
+      — "Card-issuers shall not unilaterally upgrade credit cards and
+      enhance credit limits. Explicit consent of the cardholder shall
+      invariably be taken". Reinforced by RBI (Digital Lending) Directions,
+      2025, para 7(ii), which requires an explicit borrower request on
+      record before any credit-limit increase.
+    severity: hard
+    basis: regulation
+    verified: true
+    reference_url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12300
+    verified_on: "2026-12-06"
+    action: escalate
+    condition:
+      field: months_observed
+      op: gte
+      value: 1
+
+  - id: CL-ARREARS-001
+    description: >
+      Cardholder was overdue at some point in the observation window —
+      they are not a candidate for additional credit until that is
+      resolved.
+    source_regulation: >
+      RBI/2021-2022/125 (DOR.STR.REC.68/21.04.048/2021-22, 12 Nov 2021),
+      para 3 — any amount wholly or partly overdue places the account in
+      SMA; para 5 applies this to all retail loans.
+    severity: hard
+    basis: regulation
+    verified: true
+    reference_url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12194
+    verified_on: "2026-12-06"
+    action: escalate
+    condition:
+      field: currently_in_arrears
+      op: eq
+      value: true
+
+  - id: CL-MINPAY-001
+    description: >
+      Cardholder failed to cover the contractual minimum payment in more
+      than a quarter of the observed months — revolving behaviour that
+      argues against extending the limit.
+    source_regulation: >
+      Internal credit policy (threshold: minimum payment covered in fewer
+      than 75% of months). No RBI direction sets this figure.
+    severity: soft
+    basis: internal_policy
+    action: annotate
+    condition:
+      field: paid_minimum_rate
+      op: lt
+      value: 0.75
+
+  - id: CL-EXPOSURE-001
+    description: >
+      Existing limit already exceeds 50% of declared annual income — total
+      exposure across the cardholder's facilities should be assessed before
+      adding more.
+    source_regulation: >
+      Internal credit policy (threshold: limit-to-income above 0.5).
+      Context, not the source: the Credit Card Directions, 2022 para 6(ii)
+      require issuers to assess the limit taking into account all limits
+      the cardholder enjoys from other entities — but it prescribes no
+      ratio, and this dataset shows only this issuer's limits.
+    severity: soft
+    basis: internal_policy
+    reference_url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12300
+    action: annotate
+    condition:
+      field: limit_income_ratio
+      op: gt
+      value: 0.5
+
+  - id: CL-DORMANT-001
+    description: >
+      Card was unused in 80% or more of the observed months. A dormant card
+      has shown no need for a higher limit, so an increase would be an
+      unsolicited offer rather than a response to demand.
+    source_regulation: >
+      Internal credit policy. Context, not the source: Credit Card
+      Directions, 2022 para 11 governs unsolicited facilities — the
+      dormancy threshold itself is ours.
+    severity: soft
+    basis: internal_policy
+    reference_url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12300
+    action: annotate
+    condition:
+      field: card_dormant
+      op: eq
+      value: true

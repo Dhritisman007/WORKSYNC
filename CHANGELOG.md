@@ -2,6 +2,67 @@
 
 Design decisions and their reasons, logged as we go, for the project report.
 
+## Phase 6 — verticals 5 and 6, and the extensibility experiment (2026-12-06)
+
+- **Prediction committed before implementation** (`ed298a8`), so the
+  timestamp shows it preceded the work: ~1,870 LOC, ~3h35m, and exactly 2
+  lines of `core/`. Full write-up in `docs/extensibility_experiment.md`.
+- **Collections / early warning (vertical 5).** 172,225 customers
+  aggregated from `POS_CASH_balance.csv` (10.0M rows) and
+  `installments_payments.csv` (13.6M rows) — files every previous write-up
+  listed as an unused limitation. Strict temporal split: features from
+  months -12..-7, label from -6..-1. Cohort excludes customers already 30+
+  DPD, because early warning means predicting new deterioration rather
+  than re-identifying known delinquents. Label is RBI's SMA-0 bucket, a
+  regulatory category rather than an invented proxy. Calibrated AUC 0.7543.
+- **Credit limit increase (vertical 6).** 93,872 cardholders from
+  `credit_card_balance.csv` (3.8M rows), same two-window design.
+  Calibrated AUC 0.8665, second only to BNPL across the six.
+- **A regulation shaped the architecture, not just a threshold.** RBI
+  Credit Card Directions 2022 para 11(b) forbids unilaterally raising a
+  limit, so `CL-CONSENT-001` is unconditional and 100% of credit-limit
+  cases escalate. The score still ranks the reviewer's queue; a test
+  asserts it is not near-constant, since a model that can neither decide
+  nor rank would be decorative.
+
+### What the experiment found
+
+- **`core/` prediction was exact: 2 lines, both enum members.** No agent,
+  the orchestrator, the rule engine or the audit log changed. But the
+  wording of the central claim is now corrected throughout the docs —
+  `Vertical` is a *closed* enum, so the honest claim is "no structural
+  change to the core", not "no change".
+- **Code volume was 24% over** (2,319 actual vs 1,870 predicted), almost
+  all of it in the time-series aggregation scripts, which needed more care
+  than the loan vertical's bureau join suggested.
+- **Threshold defaults do not transfer across base rates.** Both new
+  verticals have ~2% base rates, so a calibrated model puts nearly all its
+  mass below 0.1 — only 0.96% of collections cases score above the
+  inherited 0.35 grey-band floor. The shared band would auto-decide 99% of
+  cases and discard the model entirely. Fixed in config, but it means the
+  project's shorthand for adding a vertical ("retrain a model, author a
+  rule set") understates the work: thresholds must be re-derived too.
+- **Shared source data broke the upload detector.** Verticals 1-4 came from
+  four unrelated datasets, so their column schemas happened to be disjoint
+  and nothing had ever tested that assumption. Collections shares eight
+  application-level columns with loan, which made a clean loan file report
+  "ambiguous" — a direct regression of the decisive-declaration behaviour
+  added in `fe21d4d`. Detection now weights columns by whether they are
+  distinctive to one vertical; shared columns still count towards data
+  completeness but not towards identity.
+- **The predicted strain was real but cheap.** Neither new vertical has a
+  sensible automated adverse action. `grey_band_upper: 1.0` makes the
+  auto-reject branch unreachable — config, not a change to
+  `DecisionOutcome`. Both verticals have a test asserting no case returns
+  "reject".
+- **The reported time (31 min vs 3h35m predicted) is the weakest number
+  here** and is labelled as such: one agent, working continuously, with
+  four finished verticals as templates. The LOC figures transfer; the time
+  figure does not. What it does show legitimately is the relative cost of
+  the second vertical against the first (8 min vs 23).
+
+121 tests pass.
+
 ## Post-Phase-5 — rule citations checked against the source (2026-10-06)
 
 - **Every rule now declares a `basis`: `regulation` or `internal_policy`.**

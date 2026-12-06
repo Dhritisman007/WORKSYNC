@@ -14,7 +14,15 @@ from __future__ import annotations
 import streamlit as st
 
 from worksync.app import design
-from worksync.app.pages_src import audit_explorer, case_submission, models_bands, overview, rule_sets, system_health
+from worksync.app.pages_src import (
+    audit_explorer,
+    case_submission,
+    models_bands,
+    overview,
+    reviewer_queue,
+    rule_sets,
+    system_health,
+)
 
 st.set_page_config(page_title="WorkSync.AI", page_icon="◆", layout="wide")
 design.inject_css()
@@ -31,6 +39,7 @@ pages = {
     "": [st.Page(overview.render, title="Overview", icon=":material/space_dashboard:", url_path="overview", default=True)],
     "Cases": [st.Page(case_submission.render, title="Case Submission", icon=":material/fact_check:", url_path="case-submission")],
     "Governance": [
+        st.Page(reviewer_queue.render, title="Reviewer Queue", icon=":material/rule_settings:", url_path="reviewer-queue"),
         st.Page(audit_explorer.render, title="Audit Explorer", icon=":material/history:", url_path="audit-explorer"),
         st.Page(rule_sets.render, title="Rule Sets", icon=":material/gavel:", url_path="rule-sets"),
         st.Page(models_bands.render, title="Models & Bands", icon=":material/insights:", url_path="models-bands"),

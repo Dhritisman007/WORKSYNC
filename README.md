@@ -50,6 +50,11 @@ A multi-page BFSI decisioning console:
   from the column headers), validate, and run it through the live pipeline.
   Results show a decision verdict, a plain-English "why this decision"
   explanation, risk/SHAP, compliance flags, a timeline, and the audit trail.
+- **Governance → Reviewer Queue** — escalated cases awaiting a human, and
+  the only page that writes anything. Shows why the Manager escalated, the
+  model's attributions, the compliance flags, and a warning when the input
+  guard fired and the score is an extrapolation. Recording a decision
+  appends a new hash-chained entry; the original decision is never edited.
 - **Governance → Audit Explorer** — search the persisted, hash-chained
   audit log for any vertical, reopen any past case's full detail (even
   across app restarts), verify the chain, and replay a case.
@@ -81,6 +86,11 @@ Needs each vertical's data + trained model artifacts in place first (see
   `unreliable_input`, which the Manager's existing rules already escalate.
 - **Audit entries bind content digests**, not just version strings, so a
   decision names the exact rules and artifacts that produced it.
+- **Escalations reach a human.** The Reviewer Queue page is where escalated
+  cases are resolved. The queue is *derived* from the audit log rather than
+  stored, and a review is *appended* beside the Manager's decision rather
+  than replacing it — so "the model escalated and a human approved" stays
+  visible, which is the signal that a threshold or rule needs attention.
 - **Gaming resistance is measured, not asserted** — see
   `worksync/docs/gaming_sensitivity_report.md`.
 

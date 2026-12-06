@@ -27,11 +27,22 @@ class Vertical(str, Enum):
 
 
 class AgentName(str, Enum):
+    """Who acted, for `AuditEntry.agent` and `Envelope.agent`.
+
+    REVIEWER is a human, not an agent, and never sends or receives an
+    Envelope. It lives here because this enum is really the *actor* slot of
+    an audit entry, and a human overriding a machine decision is precisely
+    the event an audit trail exists to record — putting it in a separate
+    field would have meant a second schema version bump and another
+    hash-compatibility migration for no gain in meaning.
+    """
+
     INGESTION = "ingestion"
     ANALYST = "analyst"
     COMPLIANCE = "compliance"
     MANAGER = "manager"
     AUDIT = "audit"
+    REVIEWER = "reviewer"
 
 
 class Severity(str, Enum):

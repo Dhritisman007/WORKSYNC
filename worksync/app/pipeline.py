@@ -26,6 +26,7 @@ from worksync.core.agents.audit import AuditLog
 from worksync.core.agents.compliance import ComplianceAgent
 from worksync.core.agents.manager import ManagerAgent, load_manager_config
 from worksync.core.orchestrator import CaseResult, Orchestrator
+from worksync.core.review import PendingReview, ReviewQueue
 from worksync.core.rule_engine.engine import load_ruleset
 from worksync.core.input_guard import UNRELIABLE_INPUT_BAND
 from worksync.core.schemas.models import CaseRecord, ComplianceFlags, Decision, RiskOutput, Severity
@@ -618,6 +619,47 @@ def reconstruct_case_result(orchestrator: Orchestrator, case_id: str) -> CaseRes
     except Exception:
         return None
     return CaseResult(risk=risk, compliance=compliance, decision=decision)
+
+
+def review_queue(vertical_key: str) -> ReviewQueue:
+    """The queue for one vertical.
+
+    Not cached: `st.cache_resource` would hand back a queue holding a stale
+    view of the log, and this is the one object in the app that must always
+    reflect what is on disk right now — a reviewer acting on a case someone
+    else already signed off is exactly the failure a queue exists to stop.
+    Construction is trivial; the audit log is read per call by design.
+    """
+    orchestrator, _spec = get_orchestrator(vertical_key)
+    return ReviewQueue(orchestrator.audit)
+
+
+def pending_across_verticals(
+    vertical_keys: list[str] | None = None,
+) -> list[tuple[str, PendingReview]]:
+    """Every pending escalation across the selected verticals.
+
+    Returned as `(vertical_key, item)` pairs because `PendingReview` carries
+    a `Vertical` enum while the rest of the app addresses verticals by their
+    registry key, and reconciling the two at each call site would be the
+    sort of small mismatch that produces a KeyError in one page only.
+
+    Sorted highest-risk-first across the whole set, so the merged queue uses
+    the same rule each individual queue does rather than grouping by
+    vertical and implying a priority between them that nobody chose.
+    """
+    keys = vertical_keys if vertical_keys is not None else list(VERTICALS.keys())
+    merged: list[tuple[str, PendingReview]] = []
+    for key in keys:
+        try:
+            merged.extend((key, item) for item in review_queue(key).pending())
+        except FileNotFoundError:
+            # A vertical with no audit log yet has nothing pending. Skipped
+            # rather than raised: one unrun vertical must not blank the
+            # whole queue.
+            continue
+    merged.sort(key=lambda pair: (-(pair[1].risk_probability or 0.0), pair[1].escalated_at))
+    return merged
 
 
 @dataclass

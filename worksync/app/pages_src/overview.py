@@ -8,7 +8,7 @@ from __future__ import annotations
 import streamlit as st
 
 from worksync.app import design
-from worksync.app.pipeline import VERTICALS, summarize_audit_log
+from worksync.app.pipeline import VERTICALS, pending_across_verticals, summarize_audit_log
 
 OUTCOME_LABELS = {"approve": "Approved", "reject": "Rejected", "escalate": "Escalated"}
 
@@ -43,12 +43,23 @@ def render() -> None:
         duration_values = [s.avg_processing_seconds for s in summaries if s.avg_processing_seconds is not None]
         avg_duration = sum(duration_values) / len(duration_values) if duration_values else None
 
+        awaiting = len(pending_across_verticals())
         design.kpi_row(
             [
                 ("Total cases", f"{total_cases:,}", "across all verticals", None),
                 ("Approved", f"{outcome_totals.get('approve', 0):,}", None, design.SUCCESS),
                 ("Rejected", f"{outcome_totals.get('reject', 0):,}", None, design.CRITICAL),
                 ("Escalated", f"{outcome_totals.get('escalate', 0):,}", None, design.WARNING),
+                # Surfaced here as well as on its own page: a queue nobody
+                # looks at is worth about as much as no queue. "Escalated"
+                # counts every escalation ever; this counts the ones still
+                # waiting on a person.
+                (
+                    "Awaiting review",
+                    f"{awaiting:,}",
+                    "unreviewed escalations",
+                    design.CRITICAL if awaiting else design.SUCCESS,
+                ),
                 ("Avg. risk score", f"{avg_risk:.1%}" if avg_risk is not None else "—", None, None),
                 (
                     "Avg. decision time",

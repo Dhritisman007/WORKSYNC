@@ -342,3 +342,24 @@ def test_collections_sample_is_declared_not_confused_with_loan():
     assert result.status == "declared"
     assert result.best.key == "collections"
     assert result.runner_up.distinctive == 0
+
+
+def test_every_page_module_is_reachable_from_the_navigation():
+    """A page nobody can navigate to is dead code that still looks shipped.
+
+    Checked by reading `streamlit_app.py` as text rather than by importing
+    it, because importing executes `st.set_page_config` and `st.navigation`,
+    which need a live Streamlit runtime.
+    """
+    import pathlib
+
+    pages_dir = pathlib.Path("worksync/app/pages_src")
+    modules = {
+        p.stem
+        for p in pages_dir.glob("*.py")
+        if p.stem != "__init__" and not p.name.startswith("._")
+    }
+    shell = pathlib.Path("worksync/app/streamlit_app.py").read_text()
+
+    unreachable = sorted(m for m in modules if f"{m}.render" not in shell)
+    assert unreachable == [], f"page module(s) not registered in navigation: {unreachable}"

@@ -333,6 +333,43 @@ uploaded column against every vertical's expected columns.
 
 ---
 
+## 6a. Escalations now go somewhere
+
+Every control above ends in "escalate to a human", and until the reviewer
+queue existed that human did not. The decision was logged and the case
+stopped — a control whose output nobody acts on is a control in name only.
+
+`worksync/core/review.py` closes that loop, and two of its design choices
+are security-relevant rather than merely functional:
+
+- **The queue is derived from the audit log, never stored.** A separate
+  queue table would be a second source of truth about what happened to a
+  case, and a crash between "record the review" and "update the queue"
+  would leave them disagreeing — at which point the audit log, the thing
+  this project stakes its regulatory claim on, is no longer authoritative.
+  Deriving the queue makes that class of bug unrepresentable.
+- **A review is appended, not applied.** The Manager's original decision
+  stays in the log untouched and the review is a new hash-chained entry
+  beside it. That is required for an append-only log, and it preserves a
+  fact that mutation would destroy: *"the model escalated and a human
+  approved"* is the signal that a threshold is wrong or a rule is
+  misfiring. Storing only the final answer throws that away.
+
+On overriding a hard compliance flag: the system permits it and records it
+loudly rather than blocking it. Clearing a false positive is precisely what
+escalation exists for, and a hard block would be worked around outside the
+audit trail — strictly worse. So an override is captured as an explicit
+list of the rules overridden, held to a higher justification bar
+(40 characters rather than 15), and surfaced prominently wherever reviews
+are shown. Making specific rules non-overridable (`overridable: false` on
+`RuleDef`) is a reasonable extension and is deliberately not assumed.
+
+**Stated plainly: `reviewed_by` is free text, so it is an attestation, not
+an authenticated identity.** The app has no login, so the record shows who
+someone *said* they were. Maker–checker separation of duties needs
+authentication and is not implemented. This is the honest limit of the
+control, and it is the first thing to fix in a real deployment.
+
 ## 7. What is still not defended
 
 Listed because a sharp panelist will find these, and finding them yourself is
@@ -341,9 +378,9 @@ worth more than having them found for you.
 | Gap | Why it matters | What would fix it |
 |---|---|---|
 | **The hash chain has no external anchor** | An attacker who rewrites the *whole* log can recompute every hash and produce a chain that `verify_chain()` accepts. Chaining detects edits to *part* of a log; it does not detect wholesale replacement. | Periodically publish the head hash somewhere append-only the app cannot write — a commit, a notarised timestamp, a second host. |
-| **No authentication or authorisation** | Any user of the app is implicitly an operator. There are no roles, so "operator" and "attacker with the laptop" are the same principal. | Real auth; role separation between submitting and reviewing. |
+| **No authentication or authorisation** | Any user of the app is implicitly an operator *and* a reviewer. There are no roles, so "operator" and "attacker with the laptop" are the same principal, and the reviewer queue's `reviewed_by` is an unverified claim. | Real auth; role separation between submitting and reviewing. |
+| **No maker–checker separation** | Nothing stops the person who submitted a case from reviewing it, or one reviewer from signing off every escalation unchallenged. | Authentication first, then a second-approver requirement for hard-flag overrides. |
 | **The manifest is not signed** | Protects against silent substitution, not against someone with commit access. | Sign manifests with a key held outside the repo. |
-| **Escalations go nowhere** | Every control above routes suspicious cases to a human reviewer, and there is no reviewer queue. The guard's output is currently *recorded*, not *acted on*. | A reviewer queue — the single highest-value remaining item in the project. |
 | **Bounds are univariate** | Implausible *combinations* of plausible values pass. | Joint density estimate, or cross-feature rules in the existing rule engine. |
 | **Gaming measured on one vertical** | Only loan has a self-declared/attested taxonomy. | Genuine domain work per vertical, not copy-paste. |
 | **No rate limiting or replay protection** | Nothing stops the same case being submitted repeatedly to probe thresholds — which is how an attacker would *discover* the 0.35 grey band. | Per-entity submission limits. |
@@ -369,6 +406,6 @@ python -m pytest worksync/tests/test_security.py -v
 python -m worksync.tools.gaming_sensitivity 1500
 ```
 
-53 tests cover these controls. Each is written against a property that, if it
+78 tests cover these controls and the reviewer queue. Each is written against a property that, if it
 quietly stopped holding, would leave a control that still looks present while
 protecting nothing — which is how this class of mechanism usually fails.

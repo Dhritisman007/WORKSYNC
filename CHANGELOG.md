@@ -2,6 +2,60 @@
 
 Design decisions and their reasons, logged as we go, for the project report.
 
+## Phase 8 — the reviewer queue (2026-12-06)
+
+Closes the largest gap in the project, and the one Phase 7 made glaring:
+every control ends in "escalate to a human", and until now that human did
+not exist. The decision was logged and the case stopped.
+
+- **The queue is derived from the audit log, never stored.** No queue
+  table, no status column, no state file — `pending()` recomputes from the
+  log on every call. A stored queue is a second source of truth about what
+  happened to a case, and a crash between "record the review" and "update
+  the queue" would leave them disagreeing, at which point the audit log is
+  no longer authoritative. Deriving it makes that class of bug
+  unrepresentable. Cost, stated honestly: O(entries) per call rather than
+  O(1), which at this scale is microseconds.
+- **A review is appended, not applied.** The Manager's decision stays in
+  the log untouched; the review is a new hash-chained entry beside it.
+  Required for an append-only log, and it preserves a fact mutation would
+  destroy — "the model escalated and a human approved" is the signal that
+  a threshold is wrong or a rule is misfiring.
+- **Re-scoring re-opens a case.** Case ids come from the source data, so
+  re-running a sample re-logs the same id. A review therefore applies to
+  the Manager decision it *followed*, not to the case id in general: a
+  sign-off on last week's evidence is not a sign-off on a fresh decision
+  resting on a different model version or different inputs.
+- **`AgentName.REVIEWER` rather than a new `actor` field.** A human is not
+  an agent, but that enum is really the actor slot of an audit entry, and a
+  new field would have meant a second schema version bump and another
+  hash-compatibility migration for no gain in meaning.
+- **Hard-flag overrides are recorded, not blocked.** Clearing a false
+  positive is what escalation is for, and a block would be worked around
+  outside the audit trail — strictly worse. Overrides are captured as an
+  explicit list read from the log (never from the caller, so they cannot be
+  hidden), held to 40 characters of justification rather than 15, and
+  surfaced prominently. `overridable: false` on `RuleDef` would be a
+  reasonable extension and is deliberately not assumed.
+- **A review with no stated reason is not a review.** Rationale and
+  reviewer name are both required, with whitespace normalised so spaces
+  cannot pad out the minimum.
+- **`record()` raises plain `ValueError` with readable text.** A raw
+  pydantic `ValidationError` buries the reason under a type name, a
+  location tuple and a docs URL — unusable in a UI, and the reason is the
+  part the reviewer needs to read.
+- **New Reviewer Queue page**, the only page in the app that writes
+  anything. Filters for hard flags and untrusted input, risk-first ordering
+  with an oldest-first alternative (risk-first can starve low-scoring cases
+  indefinitely — offered rather than assumed away), full case detail read
+  back out of the log, and a history of recorded reviews with overrides
+  called out.
+- **Known limit, stated in the UI as well as the docs:** `reviewed_by` is
+  free text, so it is an attestation rather than an authenticated identity.
+  Maker–checker separation needs authentication and is not implemented.
+- 26 new tests (199 total), including one that fails if a page module is
+  ever added without being registered in the navigation.
+
 ## Phase 7 — security hardening (2026-12-06)
 
 Prompted by the midterm panel asking how we know an external attack cannot

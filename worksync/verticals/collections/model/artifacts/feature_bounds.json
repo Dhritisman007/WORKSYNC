@@ -1,0 +1,214 @@
+{
+  "vertical": "collections",
+  "fitted_on": "2026-12-06",
+  "n_rows": 25000,
+  "lower_percentile": 0.1,
+  "upper_percentile": 99.9,
+  "numeric": {
+    "max_dpd_obs": {
+      "lo": 0.0,
+      "hi": 21.0,
+      "observed_min": 0.0,
+      "observed_max": 29.0,
+      "n_present": 25000
+    },
+    "mean_dpd_obs": {
+      "lo": 0.0,
+      "hi": 4.833333333333333,
+      "observed_min": 0.0,
+      "observed_max": 18.833333333333332,
+      "n_present": 25000
+    },
+    "max_dpd_def_obs": {
+      "lo": 0.0,
+      "hi": 15.0,
+      "observed_min": 0.0,
+      "observed_max": 27.0,
+      "n_present": 25000
+    },
+    "months_in_arrears": {
+      "lo": 0.0,
+      "hi": 4.0,
+      "observed_min": 0.0,
+      "observed_max": 7.0,
+      "n_present": 25000
+    },
+    "months_observed": {
+      "lo": 1.0,
+      "hi": 6.0,
+      "observed_min": 1.0,
+      "observed_max": 6.0,
+      "n_present": 25000
+    },
+    "active_account_months": {
+      "lo": 0.0,
+      "hi": 22.00100000000384,
+      "observed_min": 0.0,
+      "observed_max": 24.0,
+      "n_present": 25000
+    },
+    "n_accounts": {
+      "lo": 1.0,
+      "hi": 5.0,
+      "observed_min": 1.0,
+      "observed_max": 6.0,
+      "n_present": 25000
+    },
+    "instalments_total": {
+      "lo": 3.0,
+      "hi": 60.0,
+      "observed_min": 1.0,
+      "observed_max": 72.0,
+      "n_present": 24942
+    },
+    "instalments_remaining": {
+      "lo": 0.0,
+      "hi": 60.0,
+      "observed_min": 0.0,
+      "observed_max": 60.0,
+      "n_present": 24942
+    },
+    "dpd_latest_month": {
+      "lo": 0.0,
+      "hi": 12.001000000003842,
+      "observed_min": 0.0,
+      "observed_max": 29.0,
+      "n_present": 25000
+    },
+    "dpd_trend": {
+      "lo": -8.001000000000001,
+      "hi": 11.0,
+      "observed_min": -24.0,
+      "observed_max": 29.0,
+      "n_present": 25000
+    },
+    "arrears_rate": {
+      "lo": 0.0,
+      "hi": 0.6666666666666666,
+      "observed_min": 0.0,
+      "observed_max": 1.1666666666666667,
+      "n_present": 25000
+    },
+    "completion_ratio": {
+      "lo": 0.0,
+      "hi": 1.0,
+      "observed_min": 0.0,
+      "observed_max": 1.0,
+      "n_present": 24942
+    },
+    "mean_days_late": {
+      "lo": -107.0479,
+      "hi": 8.410819330000924,
+      "observed_min": -345.0,
+      "observed_max": 54.25,
+      "n_present": 23522
+    },
+    "max_days_late": {
+      "lo": -79.353,
+      "hi": 53.31100000002698,
+      "observed_min": -285.0,
+      "observed_max": 228.0,
+      "n_present": 23522
+    },
+    "late_payment_rate": {
+      "lo": 0.0,
+      "hi": 0.8,
+      "observed_min": 0.0,
+      "observed_max": 1.0,
+      "n_present": 23524
+    },
+    "short_payment_rate": {
+      "lo": 0.0,
+      "hi": 1.0,
+      "observed_min": 0.0,
+      "observed_max": 1.0,
+      "n_present": 23524
+    },
+    "min_pay_ratio": {
+      "lo": 2.7955873409000003e-05,
+      "hi": 1.5541264714000627,
+      "observed_min": 6.0255485e-07,
+      "observed_max": 1.8994337,
+      "n_present": 23522
+    },
+    "n_instalments_obs": {
+      "lo": 1.0,
+      "hi": 28.0,
+      "observed_min": 1.0,
+      "observed_max": 60.0,
+      "n_present": 23524
+    },
+    "income_total": {
+      "lo": 31500.0,
+      "hi": 697500.0,
+      "observed_min": 27000.0,
+      "observed_max": 4500000.0,
+      "n_present": 21476
+    },
+    "credit_amount": {
+      "lo": 45000.0,
+      "hi": 2250000.0,
+      "observed_min": 45000.0,
+      "observed_max": 3150000.0,
+      "n_present": 21476
+    },
+    "annuity_amount": {
+      "lo": 3523.014,
+      "hi": 107162.57250000851,
+      "observed_min": 1980.0,
+      "observed_max": 216589.5,
+      "n_present": 21474
+    },
+    "age_years": {
+      "lo": 21.1,
+      "hi": 68.6,
+      "observed_min": 21.0,
+      "observed_max": 69.0,
+      "n_present": 21476
+    },
+    "employment_years": {
+      "lo": 0.2,
+      "hi": 40.00190000000002,
+      "observed_min": 0.0,
+      "observed_max": 45.5,
+      "n_present": 16982
+    },
+    "annuity_income_ratio": {
+      "lo": 0.021402974285714273,
+      "hi": 0.6820495000000344,
+      "observed_min": 0.00712,
+      "observed_max": 1.185,
+      "n_present": 21474
+    }
+  },
+  "categorical": {
+    "gender": [
+      "F",
+      "M",
+      "XNA"
+    ],
+    "income_type": [
+      "Commercial associate",
+      "Maternity leave",
+      "Pensioner",
+      "State servant",
+      "Student",
+      "Unemployed",
+      "Working"
+    ],
+    "education_type": [
+      "Academic degree",
+      "Higher education",
+      "Incomplete higher",
+      "Lower secondary",
+      "Secondary / secondary special"
+    ],
+    "family_status": [
+      "Civil marriage",
+      "Married",
+      "Separated",
+      "Single / not married",
+      "Widow"
+    ]
+  }
+}

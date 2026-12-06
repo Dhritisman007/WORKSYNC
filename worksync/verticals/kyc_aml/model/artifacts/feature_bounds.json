@@ -1,0 +1,69 @@
+{
+  "vertical": "kyc_aml",
+  "fitted_on": "2026-12-06",
+  "n_rows": 5000,
+  "lower_percentile": 0.1,
+  "upper_percentile": 99.9,
+  "numeric": {
+    "age_years": {
+      "lo": 18.0,
+      "hi": 74.0,
+      "observed_min": 18.0,
+      "observed_max": 74.0,
+      "n_present": 5000
+    },
+    "document_quality_score": {
+      "lo": 0.22988309999999998,
+      "hi": 1.0,
+      "observed_min": 0.15,
+      "observed_max": 1.0,
+      "n_present": 5000
+    },
+    "address_match_score": {
+      "lo": 0.3148905,
+      "hi": 1.0,
+      "observed_min": 0.2191,
+      "observed_max": 1.0,
+      "n_present": 5000
+    },
+    "selfie_liveness_score": {
+      "lo": 0.5036883,
+      "hi": 1.0,
+      "observed_min": 0.4038,
+      "observed_max": 1.0,
+      "n_present": 5000
+    },
+    "device_risk_score": {
+      "lo": 0.0053999,
+      "hi": 0.7627064000000013,
+      "observed_min": 0.0032,
+      "observed_max": 0.8941,
+      "n_present": 5000
+    },
+    "application_velocity_24h": {
+      "lo": 0.0,
+      "hi": 3.0,
+      "observed_min": 0.0,
+      "observed_max": 5.0,
+      "n_present": 5000
+    }
+  },
+  "categorical": {
+    "country_of_residence": [
+      "AE",
+      "CN",
+      "GB",
+      "IN",
+      "NG",
+      "RU",
+      "SG",
+      "US"
+    ],
+    "id_type": [
+      "drivers_license",
+      "national_id",
+      "passport",
+      "voter_id"
+    ]
+  }
+}

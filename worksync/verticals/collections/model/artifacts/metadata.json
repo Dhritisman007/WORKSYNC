@@ -1,0 +1,57 @@
+{
+  "model_version": "collections-lgbm-0.1.0",
+  "seed": 42,
+  "n_train_rows": 137780,
+  "n_test_rows": 34445,
+  "positive_rate": 0.0275,
+  "results": [
+    {
+      "model": "lightgbm_raw",
+      "auc": 0.7551,
+      "ks": 0.395,
+      "brier": 0.157,
+      "confusion_matrix_at_0.5": [
+        [
+          27614,
+          5884
+        ],
+        [
+          421,
+          526
+        ]
+      ]
+    },
+    {
+      "model": "lightgbm_calibrated (primary)",
+      "auc": 0.7543,
+      "ks": 0.391,
+      "brier": 0.0242,
+      "confusion_matrix_at_0.5": [
+        [
+          33493,
+          5
+        ],
+        [
+          919,
+          28
+        ]
+      ]
+    },
+    {
+      "model": "xgboost_baseline",
+      "auc": 0.7524,
+      "ks": 0.3836,
+      "brier": 0.1683,
+      "confusion_matrix_at_0.5": [
+        [
+          27230,
+          6268
+        ],
+        [
+          413,
+          534
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "model_version": "loan-lgbm-0.1.0",
+  "seed": 42,
+  "n_train_rows": 246008,
+  "n_test_rows": 61503,
+  "positive_rate": 0.0807,
+  "results": [
+    {
+      "model": "lightgbm_raw",
+      "auc": 0.7626,
+      "ks": 0.3991,
+      "brier": 0.1808,
+      "confusion_matrix_at_0.5": [
+        [
+          41347,
+          15191
+        ],
+        [
+          1675,
+          3290
+        ]
+      ]
+    },
+    {
+      "model": "lightgbm_calibrated (primary)",
+      "auc": 0.7616,
+      "ks": 0.3953,
+      "brier": 0.0674,
+      "confusion_matrix_at_0.5": [
+        [
+          56442,
+          96
+        ],
+        [
+          4850,
+          115
+        ]
+      ]
+    },
+    {
+      "model": "xgboost_baseline",
+      "auc": 0.7622,
+      "ks": 0.393,
+      "brier": 0.1856,
+      "confusion_matrix_at_0.5": [
+        [
+          41117,
+          15421
+        ],
+        [
+          1671,
+          3294
+        ]
+      ]
+    }
+  ]
+}

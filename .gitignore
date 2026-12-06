@@ -4,8 +4,29 @@ __pycache__/
 .pytest_cache/
 worksync/data/raw/**/*.csv
 worksync/data/processed/**/*.csv
+
+# The committed held-out slices the deployed app runs on (3.5 MB, built by
+# tools/make_demo_slices.py). The full datasets above are 2.7 GB and stay out.
+!worksync/data/samples/*.csv
+
+# Audit logs are runtime state. The six per-vertical demo logs ARE committed
+# below, so a fresh deployment has a verifiable chain to show instead of an
+# empty one; the large experiment logs stay out.
 worksync/logs/audit/*.jsonl
-worksync/verticals/*/model/artifacts/
+!worksync/logs/audit/loan.jsonl
+!worksync/logs/audit/kyc_aml.jsonl
+!worksync/logs/audit/bnpl.jsonl
+!worksync/logs/audit/insurance.jsonl
+!worksync/logs/audit/collections.jsonl
+!worksync/logs/audit/credit_limit.jsonl
+
+# Model artifacts are now TRACKED, because a deployed instance has no way to
+# train them (the training data is the 2.7 GB above). 21 MB for six verticals.
+# This weakens one stated property: the manifest used to sit outside a
+# gitignored directory, so artifacts could not be changed without the digest
+# diff showing. Now both are tracked, so a tamperer must produce a consistent
+# diff across two tracked files instead — still visible in review, but the
+# separation is gone. See security_model.md section 2.
 .DS_Store
 
 # Local tool state — contains credentials, never commit

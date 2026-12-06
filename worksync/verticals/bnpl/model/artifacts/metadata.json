@@ -1,0 +1,57 @@
+{
+  "model_version": "bnpl-lgbm-0.1.0",
+  "seed": 42,
+  "n_train_rows": 227845,
+  "n_test_rows": 56962,
+  "positive_rate": 0.00173,
+  "results": [
+    {
+      "model": "lightgbm_raw",
+      "auc": 0.9166,
+      "ks": 0.8333,
+      "brier": 0.024,
+      "confusion_matrix_at_0.5": [
+        [
+          55509,
+          1355
+        ],
+        [
+          14,
+          84
+        ]
+      ]
+    },
+    {
+      "model": "lightgbm_calibrated (primary)",
+      "auc": 0.9357,
+      "ks": 0.8433,
+      "brier": 0.0009,
+      "confusion_matrix_at_0.5": [
+        [
+          56827,
+          37
+        ],
+        [
+          32,
+          66
+        ]
+      ]
+    },
+    {
+      "model": "xgboost_baseline",
+      "auc": 0.9721,
+      "ks": 0.905,
+      "brier": 0.0006,
+      "confusion_matrix_at_0.5": [
+        [
+          56845,
+          19
+        ],
+        [
+          15,
+          83
+        ]
+      ]
+    }
+  ]
+}

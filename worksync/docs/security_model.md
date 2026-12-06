@@ -73,18 +73,37 @@ So:
 
 ```
 worksync/verticals/loan/model/
-├── artifacts/              ← gitignored (binaries, ~MB)
+├── artifacts/              ← the binaries (~3 MB per vertical)
 │   ├── lgbm_base.joblib
 │   ├── preprocessor.joblib
 │   └── feature_bounds.json
-└── artifacts.sha256        ← TRACKED IN GIT  ← the trust anchor
+└── artifacts.sha256        ← the trust anchor
 ```
 
-`.gitignore` excludes `worksync/verticals/*/model/artifacts/` but not
-`artifacts.sha256`. The digests are therefore under version control while the
-binaries are not. **Tampering with an artifact makes the check fail; tampering
-with the manifest to match shows up as a tracked diff in code review.** The
-attacker has to beat both, and the second one has a human in it.
+**Tampering with an artifact makes the check fail; tampering with the
+manifest to match shows up as a tracked diff in code review.** The attacker
+has to beat both, and the second one has a human in it.
+
+#### This property was weakened, deliberately, to deploy
+
+Originally `.gitignore` excluded the whole `artifacts/` directory while
+tracking `artifacts.sha256`, so the digests were under version control and
+the binaries were not — the anchor sat *outside* the thing it sealed, which
+is the strongest form of this arrangement.
+
+Deployment broke that. A hosted instance cannot train its own models: the
+training data is 2.7 GB that does not ship. So the artifacts are now tracked
+too, and both the binaries and their digests live in the same repository.
+
+What is lost: an attacker who can write to the repo no longer has to touch
+two differently-protected places. What survives: they must still produce a
+*consistent* change across two tracked files in one commit, so the
+substitution is not silent, and `--check` still fails on any mismatch
+between them. The honest summary is that the control went from "the anchor is
+somewhere the artifact's author cannot reach" to "the anchor and the artifact
+must be falsified together, in public". That is weaker, and it is the price
+of being deployable at all. Signing the manifest with a key held outside the
+repository — already listed in §7 — would restore the stronger property.
 
 `train.py` re-seals as its last step, so a retrain that changes the model
 necessarily produces a reviewable diff.

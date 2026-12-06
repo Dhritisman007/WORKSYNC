@@ -1,0 +1,184 @@
+{
+  "vertical": "credit_limit",
+  "fitted_on": "2026-12-06",
+  "n_rows": 25000,
+  "lower_percentile": 0.1,
+  "upper_percentile": 99.9,
+  "numeric": {
+    "mean_utilisation": {
+      "lo": 0.0,
+      "hi": 1.087477489966668,
+      "observed_min": 0.0,
+      "observed_max": 1.436281666666667,
+      "n_present": 20242
+    },
+    "max_utilisation": {
+      "lo": 0.0,
+      "hi": 1.1874890324000087,
+      "observed_min": 0.0,
+      "observed_max": 1.502806,
+      "n_present": 20242
+    },
+    "utilisation_latest": {
+      "lo": 0.0,
+      "hi": 1.148657,
+      "observed_min": 0.0,
+      "observed_max": 1.447983,
+      "n_present": 19438
+    },
+    "utilisation_trend": {
+      "lo": -1.059457332,
+      "hi": 1.0978306880000013,
+      "observed_min": -1.13833,
+      "observed_max": 1.447983,
+      "n_present": 19409
+    },
+    "current_credit_limit": {
+      "lo": 0.0,
+      "hi": 900000.0,
+      "observed_min": 0.0,
+      "observed_max": 1350000.0,
+      "n_present": 25000
+    },
+    "mean_balance": {
+      "lo": 0.0,
+      "hi": 823633.0108050184,
+      "observed_min": 0.0,
+      "observed_max": 928665.405,
+      "n_present": 25000
+    },
+    "max_balance": {
+      "lo": 0.0,
+      "hi": 927708.6168000043,
+      "observed_min": 0.0,
+      "observed_max": 1347979.5,
+      "n_present": 25000
+    },
+    "paid_minimum_rate": {
+      "lo": 0.0,
+      "hi": 1.0,
+      "observed_min": 0.0,
+      "observed_max": 1.0,
+      "n_present": 9347
+    },
+    "mean_payment": {
+      "lo": 0.0,
+      "hi": 301148.8584825219,
+      "observed_min": 0.0,
+      "observed_max": 675555.57,
+      "n_present": 25000
+    },
+    "total_drawings": {
+      "lo": 0.0,
+      "hi": 1618767.5434650236,
+      "observed_min": 0.0,
+      "observed_max": 3616357.23,
+      "n_present": 25000
+    },
+    "mean_atm_share": {
+      "lo": 0.0,
+      "hi": 1.0,
+      "observed_min": 0.0,
+      "observed_max": 1.0,
+      "n_present": 9718
+    },
+    "drawings_count": {
+      "lo": 0.0,
+      "hi": 214.00200000000768,
+      "observed_min": 0.0,
+      "observed_max": 582.0,
+      "n_present": 25000
+    },
+    "dormant_rate": {
+      "lo": 0.0,
+      "hi": 1.8333333333333333,
+      "observed_min": 0.0,
+      "observed_max": 2.0,
+      "n_present": 25000
+    },
+    "months_observed": {
+      "lo": 1.0,
+      "hi": 6.0,
+      "observed_min": 1.0,
+      "observed_max": 6.0,
+      "n_present": 25000
+    },
+    "n_cards": {
+      "lo": 1.0,
+      "hi": 2.0,
+      "observed_min": 1.0,
+      "observed_max": 3.0,
+      "n_present": 25000
+    },
+    "max_dpd_obs": {
+      "lo": 0.0,
+      "hi": 19.0,
+      "observed_min": 0.0,
+      "observed_max": 29.0,
+      "n_present": 25000
+    },
+    "mean_dpd_obs": {
+      "lo": 0.0,
+      "hi": 4.666666666666667,
+      "observed_min": 0.0,
+      "observed_max": 11.5,
+      "n_present": 25000
+    },
+    "limit_income_ratio": {
+      "lo": 0.0,
+      "hi": 11.333333333333334,
+      "observed_min": 0.0,
+      "observed_max": 20.0,
+      "n_present": 20773
+    },
+    "income_total": {
+      "lo": 36000.0,
+      "hi": 900000.0,
+      "observed_min": 29250.0,
+      "observed_max": 3600000.0,
+      "n_present": 20773
+    },
+    "annuity_amount": {
+      "lo": 3459.447,
+      "hi": 103392.71100000027,
+      "observed_min": 1980.0,
+      "observed_max": 169231.5,
+      "n_present": 20770
+    },
+    "age_years": {
+      "lo": 22.4,
+      "hi": 65.6,
+      "observed_min": 21.6,
+      "observed_max": 68.8,
+      "n_present": 20773
+    },
+    "employment_years": {
+      "lo": 0.2,
+      "hi": 38.91200000000026,
+      "observed_min": 0.0,
+      "observed_max": 42.8,
+      "n_present": 17961
+    }
+  },
+  "categorical": {
+    "gender": [
+      "F",
+      "M"
+    ],
+    "income_type": [
+      "Commercial associate",
+      "Pensioner",
+      "State servant",
+      "Student",
+      "Unemployed",
+      "Working"
+    ],
+    "education_type": [
+      "Academic degree",
+      "Higher education",
+      "Incomplete higher",
+      "Lower secondary",
+      "Secondary / secondary special"
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "model_version": "insurance-lgbm-0.1.0",
+  "seed": 42,
+  "n_train_rows": 12336,
+  "n_test_rows": 3084,
+  "positive_rate": 0.0599,
+  "results": [
+    {
+      "model": "lightgbm_raw",
+      "auc": 0.7925,
+      "ks": 0.5072,
+      "brier": 0.1439,
+      "confusion_matrix_at_0.5": [
+        [
+          2146,
+          753
+        ],
+        [
+          62,
+          123
+        ]
+      ]
+    },
+    {
+      "model": "lightgbm_calibrated (primary)",
+      "auc": 0.7909,
+      "ks": 0.4979,
+      "brier": 0.0527,
+      "confusion_matrix_at_0.5": [
+        [
+          2895,
+          4
+        ],
+        [
+          179,
+          6
+        ]
+      ]
+    },
+    {
+      "model": "xgboost_baseline",
+      "auc": 0.8087,
+      "ks": 0.5283,
+      "brier": 0.1645,
+      "confusion_matrix_at_0.5": [
+        [
+          1925,
+          974
+        ],
+        [
+          29,
+          156
+        ]
+      ]
+    }
+  ]
+}

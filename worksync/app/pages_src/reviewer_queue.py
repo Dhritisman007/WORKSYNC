@@ -25,6 +25,7 @@ from worksync.app.pipeline import (
     pending_across_verticals,
     reconstruct_case_result,
     get_orchestrator,
+    read_only,
     review_queue,
 )
 from worksync.core.review import MIN_OVERRIDE_RATIONALE_CHARS, MIN_RATIONALE_CHARS
@@ -106,6 +107,15 @@ def _render_detail(vertical_key: str, item) -> None:
 def _render_form(vertical_key: str, item) -> None:
     hard = item.hard_flags
     minimum = MIN_OVERRIDE_RATIONALE_CHARS if hard else MIN_RATIONALE_CHARS
+    locked = read_only()
+
+    if locked:
+        st.info(
+            "**Read-only instance.** The form below is shown but disabled. This "
+            "app has no login, so `reviewed_by` would be an unverified claim and "
+            "anyone with the URL could sign off escalated cases — including "
+            "overriding hard compliance flags. Run it locally to work the queue."
+        )
 
     if hard:
         st.markdown(
@@ -127,10 +137,12 @@ def _render_form(vertical_key: str, item) -> None:
             options=["Approve", "Reject"],
             horizontal=True,
             key=f"rq-outcome-{item.case_id}",
+            disabled=locked,
         )
         reviewed_by = st.text_input(
             "Reviewer",
             key=f"rq-by-{item.case_id}",
+            disabled=locked,
             placeholder="Your name",
             help=(
                 "Recorded as an attestation, not an authenticated identity — this "
@@ -140,15 +152,16 @@ def _render_form(vertical_key: str, item) -> None:
         rationale = st.text_area(
             "Rationale",
             key=f"rq-why-{item.case_id}",
+            disabled=locked,
             placeholder="What did you check, and what did you conclude?",
             help=(
                 f"At least {minimum} characters. This is the only part of the record "
                 "a regulator cannot reconstruct from the data."
             ),
         )
-        submitted = st.form_submit_button("Record decision", type="primary")
+        submitted = st.form_submit_button("Record decision", type="primary", disabled=locked)
 
-    if not submitted:
+    if not submitted or locked:
         return
 
     outcome = DecisionOutcome.APPROVE if outcome_label == "Approve" else DecisionOutcome.REJECT
@@ -303,7 +316,7 @@ def render() -> None:
             for k, i in queue
         ],
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
 
     design.section_title("Review a case")

@@ -1,0 +1,255 @@
+{
+  "vertical": "loan",
+  "fitted_on": "2026-12-06",
+  "n_rows": 25000,
+  "lower_percentile": 0.1,
+  "upper_percentile": 99.9,
+  "numeric": {
+    "num_children": {
+      "lo": 0.0,
+      "hi": 4.0,
+      "observed_min": 0.0,
+      "observed_max": 7.0,
+      "n_present": 25000
+    },
+    "income_total": {
+      "lo": 32849.55,
+      "hi": 900000.0,
+      "observed_min": 27000.0,
+      "observed_max": 117000000.0,
+      "n_present": 25000
+    },
+    "credit_amount": {
+      "lo": 47970.0,
+      "hi": 2517300.0,
+      "observed_min": 45000.0,
+      "observed_max": 4050000.0,
+      "n_present": 25000
+    },
+    "annuity_amount": {
+      "lo": 4094.7975,
+      "hi": 112909.5,
+      "observed_min": 1980.0,
+      "observed_max": 230161.5,
+      "n_present": 24998
+    },
+    "goods_price": {
+      "lo": 45000.0,
+      "hi": 2250000.0,
+      "observed_min": 45000.0,
+      "observed_max": 4050000.0,
+      "n_present": 24974
+    },
+    "family_members": {
+      "lo": 1.0,
+      "hi": 6.0,
+      "observed_min": 1.0,
+      "observed_max": 9.0,
+      "n_present": 24999
+    },
+    "region_rating": {
+      "lo": 1.0,
+      "hi": 3.0,
+      "observed_min": 1.0,
+      "observed_max": 3.0,
+      "n_present": 25000
+    },
+    "age_years": {
+      "lo": 21.31999,
+      "hi": 68.41002000000007,
+      "observed_min": 21.01,
+      "observed_max": 68.99,
+      "n_present": 25000
+    },
+    "years_employed": {
+      "lo": 0.14552,
+      "hi": 39.11896000000008,
+      "observed_min": 0.01,
+      "observed_max": 46.09,
+      "n_present": 20553
+    },
+    "days_since_phone_change": {
+      "lo": 0.0,
+      "hi": 3546.001000000004,
+      "observed_min": 0.0,
+      "observed_max": 4066.0,
+      "n_present": 25000
+    },
+    "ext_source_1": {
+      "lo": 0.03550934354818018,
+      "hi": 0.926178606771932,
+      "observed_min": 0.0150529213041636,
+      "observed_max": 0.962692770561306,
+      "n_present": 10785
+    },
+    "ext_source_2": {
+      "lo": 0.0019375375744761808,
+      "hi": 0.8038001497906199,
+      "observed_min": 5.600337749107766e-06,
+      "observed_max": 0.8549996664047012,
+      "n_present": 24950
+    },
+    "ext_source_3": {
+      "lo": 0.0005272652387098,
+      "hi": 0.8633633824101478,
+      "observed_min": 0.0005272652387098,
+      "observed_max": 0.8825303127941461,
+      "n_present": 20058
+    },
+    "ext_source_mean": {
+      "lo": 0.0164,
+      "hi": 0.8079030000000006,
+      "observed_min": 0.0003,
+      "observed_max": 0.855,
+      "n_present": 24986
+    },
+    "credit_income_ratio": {
+      "lo": 0.3,
+      "hi": 19.0867,
+      "observed_min": 0.0048,
+      "observed_max": 35.4778,
+      "n_present": 25000
+    },
+    "annuity_income_ratio": {
+      "lo": 0.0201,
+      "hi": 0.7532066000000093,
+      "observed_min": 0.0002,
+      "observed_max": 1.0851,
+      "n_present": 24998
+    },
+    "goods_credit_ratio": {
+      "lo": 0.6545,
+      "hi": 1.0,
+      "observed_min": 0.1667,
+      "observed_max": 3.6364,
+      "n_present": 24974
+    },
+    "bureau_inquiries_last_year": {
+      "lo": 0.0,
+      "hi": 9.0,
+      "observed_min": 0.0,
+      "observed_max": 22.0,
+      "n_present": 21648
+    },
+    "bureau_count": {
+      "lo": 1.0,
+      "hi": 29.564000000002125,
+      "observed_min": 1.0,
+      "observed_max": 47.0,
+      "n_present": 21437
+    },
+    "bureau_active_count": {
+      "lo": 0.0,
+      "hi": 11.0,
+      "observed_min": 0.0,
+      "observed_max": 19.0,
+      "n_present": 21437
+    },
+    "bureau_overdue_count": {
+      "lo": 0.0,
+      "hi": 1.0,
+      "observed_min": 0.0,
+      "observed_max": 6.0,
+      "n_present": 21437
+    },
+    "bureau_days_credit_mean": {
+      "lo": -2879.128,
+      "hi": -23.0,
+      "observed_min": -2919.0,
+      "observed_max": -2.0,
+      "n_present": 21437
+    },
+    "bureau_credit_sum": {
+      "lo": 0.0,
+      "hi": 32612021.430721916,
+      "observed_min": 0.0,
+      "observed_max": 396144688.5,
+      "n_present": 21437
+    },
+    "bureau_credit_sum_debt": {
+      "lo": -1211.29476,
+      "hi": 14854673.6823603,
+      "observed_min": -440426.84,
+      "observed_max": 47115580.5,
+      "n_present": 21437
+    },
+    "bureau_credit_sum_overdue": {
+      "lo": 0.0,
+      "hi": 17683.735440004217,
+      "observed_min": 0.0,
+      "observed_max": 2079509.9,
+      "n_present": 21437
+    },
+    "bureau_max_overdue": {
+      "lo": 0.0,
+      "hi": 448356.6000000024,
+      "observed_min": 0.0,
+      "observed_max": 2129364.0,
+      "n_present": 14914
+    }
+  },
+  "categorical": {
+    "contract_type": [
+      "Cash loans",
+      "Revolving loans"
+    ],
+    "gender": [
+      "F",
+      "M",
+      "XNA"
+    ],
+    "income_type": [
+      "Businessman",
+      "Commercial associate",
+      "Maternity leave",
+      "Pensioner",
+      "State servant",
+      "Student",
+      "Unemployed",
+      "Working"
+    ],
+    "education_type": [
+      "Academic degree",
+      "Higher education",
+      "Incomplete higher",
+      "Lower secondary",
+      "Secondary / secondary special"
+    ],
+    "family_status": [
+      "Civil marriage",
+      "Married",
+      "Separated",
+      "Single / not married",
+      "Unknown",
+      "Widow"
+    ],
+    "housing_type": [
+      "Co-op apartment",
+      "House / apartment",
+      "Municipal apartment",
+      "Office apartment",
+      "Rented apartment",
+      "With parents"
+    ],
+    "occupation_type": [
+      "Accountants",
+      "Cleaning staff",
+      "Cooking staff",
+      "Core staff",
+      "Drivers",
+      "HR staff",
+      "High skill tech staff",
+      "IT staff",
+      "Laborers",
+      "Low-skill Laborers",
+      "Managers",
+      "Medicine staff",
+      "Private service staff",
+      "Realty agents",
+      "Sales staff",
+      "Secretaries",
+      "Security staff",
+      "Waiters/barmen staff"
+    ]
+  }
+}

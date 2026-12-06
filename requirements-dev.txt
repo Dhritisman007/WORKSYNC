@@ -1,0 +1,4 @@
+# Test-only dependencies. Kept out of requirements.txt so a deployed
+# instance does not install a test runner it never uses.
+-r requirements.txt
+pytest==9.1.1

@@ -1,0 +1,57 @@
+{
+  "model_version": "kyc-aml-lgbm-0.1.0",
+  "seed": 42,
+  "n_train_rows": 4000,
+  "n_test_rows": 1000,
+  "positive_rate": 0.1408,
+  "results": [
+    {
+      "model": "lightgbm_raw",
+      "auc": 0.717,
+      "ks": 0.3419,
+      "brier": 0.1287,
+      "confusion_matrix_at_0.5": [
+        [
+          785,
+          74
+        ],
+        [
+          99,
+          42
+        ]
+      ]
+    },
+    {
+      "model": "lightgbm_calibrated (primary)",
+      "auc": 0.7103,
+      "ks": 0.3186,
+      "brier": 0.1123,
+      "confusion_matrix_at_0.5": [
+        [
+          858,
+          1
+        ],
+        [
+          140,
+          1
+        ]
+      ]
+    },
+    {
+      "model": "xgboost_baseline",
+      "auc": 0.6658,
+      "ks": 0.3094,
+      "brier": 0.1727,
+      "confusion_matrix_at_0.5": [
+        [
+          700,
+          159
+        ],
+        [
+          85,
+          56
+        ]
+      ]
+    }
+  ]
+}

@@ -78,7 +78,7 @@ def render_risk_block(result: CaseResult) -> None:
             [(f["feature"], f["kind"].replace("_", " "), f["detail"]) for f in result.risk.input_findings],
             columns=["feature", "finding", "detail"],
         )
-        st.dataframe(findings_df, hide_index=True, use_container_width=True)
+        st.dataframe(findings_df, hide_index=True, width="stretch")
 
     st.markdown("**Top SHAP attributions**")
     st.caption("Positive bars pushed the risk score up; negative bars pulled it down.")

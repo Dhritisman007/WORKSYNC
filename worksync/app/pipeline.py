@@ -10,6 +10,8 @@ Orchestrator for a vertical.
 
 from __future__ import annotations
 
+import os
+
 import json
 import re
 from dataclasses import dataclass
@@ -233,12 +235,58 @@ def get_orchestrator(vertical_key: str) -> tuple[Orchestrator, VerticalSpec]:
     return orchestrator, spec
 
 
+def read_only() -> bool:
+    """True when this instance must not write to the audit log.
+
+    The Reviewer Queue is the only page that writes, and it has no
+    authentication: `reviewed_by` is a free-text attestation that nobody
+    verifies. That is acceptable on a laptop and not acceptable on a public
+    URL, where anyone who has the link could sign off escalated cases — hard
+    flag overrides included — under any name they like.
+
+    So a deployed instance runs read-only: the queue still renders, with its
+    detail view, its override warnings and its history, because the design is
+    the thing worth showing. It just will not accept a decision. Enabled by
+    the `WORKSYNC_READ_ONLY` environment variable or a `read_only` entry in
+    Streamlit secrets; off by default, so local development is unaffected.
+    """
+    if os.environ.get("WORKSYNC_READ_ONLY", "").strip().lower() in {"1", "true", "yes", "on"}:
+        return True
+    try:
+        return bool(st.secrets.get("read_only", False))
+    except Exception:
+        # No secrets file configured — the normal local case.
+        return False
+
+
+#: Committed held-out slices, used when the full source data is absent —
+#: which is the normal case on a deployed instance, since the six datasets
+#: total 2.7 GB. Built by `tools/make_demo_slices.py`.
+SAMPLE_SLICE_DIR = Path("worksync/data/samples")
+
+#: Column carrying the source row index in a slice. Restored as the index so
+#: a case id built from the row position (`bnpl-txn-<index>`) matches the one
+#: the full dataset would produce. Without this, a slice row and an unrelated
+#: row already in the audit log could share a case id, and the log would look
+#: like it held two contradictory records for one case.
+SLICE_INDEX_COLUMN = "_source_row"
+
+
 @st.cache_data(show_spinner=False)
 def load_data(vertical_key: str, data_path_str: str) -> pd.DataFrame | None:
+    """The vertical's sample rows: the full dataset locally, the committed
+    held-out slice on a deployment, or None if neither is present."""
     path = Path(data_path_str)
     if not path.exists():
-        return None
-    return pd.read_csv(path)
+        path = SAMPLE_SLICE_DIR / f"{vertical_key}.csv"
+        if not path.exists():
+            return None
+
+    frame = pd.read_csv(path)
+    if SLICE_INDEX_COLUMN in frame.columns:
+        frame = frame.set_index(SLICE_INDEX_COLUMN)
+        frame.index.name = None
+    return frame
 
 
 def artifacts_present(vertical_key: str) -> bool:

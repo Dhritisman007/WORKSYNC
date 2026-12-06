@@ -2,6 +2,57 @@
 
 Design decisions and their reasons, logged as we go, for the project report.
 
+## Phase 11 — making it deployable (2026-12-06)
+
+Deployment turned out to be mostly a question about what the repository is
+allowed to contain, and two of the answers cost something real.
+
+- **The models are now tracked, and that weakens a stated property.** A
+  hosted instance cannot train: the training data is 2.7 GB that does not
+  ship. So the 21 MB of artifacts had to be committed — which means the
+  manifest no longer sits *outside* the gitignored directory it seals. The
+  original claim was "the anchor is somewhere the artifact's author cannot
+  quietly write"; it is now "the anchor and the artifact must be falsified
+  together, in public". Still not silent, still caught by `--check`, but
+  weaker. Recorded in `security_model.md` §2 as a deliberate trade rather
+  than quietly left to read as though nothing changed.
+- **Committed held-out slices, 3.5 MB for six verticals.** Without sample
+  rows the deployed Case Submission page is dead and only file upload works.
+  The slices come from the held-out split for the same reason the demos do:
+  the deployed app is the version most people will actually see, so the
+  numbers on screen should not come from training rows.
+- **The slices preserve the source row index, and this is not cosmetic.**
+  Several adapters name a case after its row position (`bnpl-txn-<index>`).
+  A renumbered slice would make `bnpl-txn-5` in the deployed app a
+  *different transaction* from the `bnpl-txn-5` already in the committed
+  audit log — the log would read as though it held two contradictory records
+  for one case id, and `replay()` would report a mismatch that was really an
+  id collision. So slices carry a `_source_row` column that
+  `load_data` restores as the index. Verified: the same source row yields
+  the same case id from the slice and from the full dataset.
+- **`read_only` mode, because the Reviewer Queue writes and there is no
+  login.** `reviewed_by` is an unverified claim, which is fine on a laptop
+  and not fine on a public URL where anyone with the link could sign off
+  escalations and override hard compliance flags. A read-only instance still
+  renders the queue, its override warnings and its history — the design is
+  what is worth showing — and refuses decisions. Off by default so local
+  work is unaffected, and the write path is guarded as well as the widgets,
+  not just disabled in the UI.
+- **Requirements pinned exactly.** The committed artifacts are pickles;
+  unpickling a scikit-learn or LightGBM estimator under a different version
+  warns or fails, and an instance that loads a model under an untested
+  library version is scoring with something nobody checked. A test asserts
+  the pins stay exact rather than drifting back to `>=`.
+- **Verified against the committed tree, not the working tree.** The staged
+  tree was exported to a clean directory with no source data, and there:
+  all six seals verify, all six audit chains verify, every page renders,
+  the read-only notice appears, and one real case per vertical scores end to
+  end. Testing this on a machine that still has the 2.7 GB would have proved
+  nothing — every property here is one that only breaks in the environment
+  nobody runs the suite in, which is why `tests/test_deployment.py` exists.
+- Replaced `use_container_width`, whose removal date has passed, with
+  `width="stretch"`.
+
 ## Phase 10 — two measurement bugs and a silently ignored parameter (2026-12-06)
 
 Three defects that all have the same shape: a thing that looked like it was

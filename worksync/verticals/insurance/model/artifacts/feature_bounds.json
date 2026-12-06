@@ -1,0 +1,173 @@
+{
+  "vertical": "insurance",
+  "fitted_on": "2026-12-06",
+  "n_rows": 15420,
+  "lower_percentile": 0.1,
+  "upper_percentile": 99.9,
+  "numeric": {
+    "age": {
+      "lo": 0.0,
+      "hi": 80.0,
+      "observed_min": 0.0,
+      "observed_max": 80.0,
+      "n_present": 15420
+    },
+    "driver_rating": {
+      "lo": 1.0,
+      "hi": 4.0,
+      "observed_min": 1.0,
+      "observed_max": 4.0,
+      "n_present": 15420
+    },
+    "deductible": {
+      "lo": 400.0,
+      "hi": 700.0,
+      "observed_min": 300.0,
+      "observed_max": 700.0,
+      "n_present": 15420
+    },
+    "week_of_month": {
+      "lo": 1.0,
+      "hi": 5.0,
+      "observed_min": 1.0,
+      "observed_max": 5.0,
+      "n_present": 15420
+    },
+    "week_of_month_claimed": {
+      "lo": 1.0,
+      "hi": 5.0,
+      "observed_min": 1.0,
+      "observed_max": 5.0,
+      "n_present": 15420
+    },
+    "past_claims_count": {
+      "lo": 0.0,
+      "hi": 5.0,
+      "observed_min": 0.0,
+      "observed_max": 5.0,
+      "n_present": 15420
+    },
+    "days_policy_to_accident": {
+      "lo": 0.0,
+      "hi": 45.0,
+      "observed_min": 0.0,
+      "observed_max": 45.0,
+      "n_present": 15420
+    },
+    "days_policy_to_claim": {
+      "lo": 11.0,
+      "hi": 45.0,
+      "observed_min": 0.0,
+      "observed_max": 45.0,
+      "n_present": 15420
+    },
+    "address_change_recency_years": {
+      "lo": 1.0,
+      "hi": 15.0,
+      "observed_min": 0.25,
+      "observed_max": 15.0,
+      "n_present": 15420
+    },
+    "vehicle_price_midpoint": {
+      "lo": 15000.0,
+      "hi": 80000.0,
+      "observed_min": 15000.0,
+      "observed_max": 80000.0,
+      "n_present": 15420
+    },
+    "vehicle_age_years": {
+      "lo": 0.0,
+      "hi": 9.0,
+      "observed_min": 0.0,
+      "observed_max": 9.0,
+      "n_present": 15420
+    },
+    "policy_holder_age_midpoint": {
+      "lo": 16.5,
+      "hi": 70.0,
+      "observed_min": 16.5,
+      "observed_max": 70.0,
+      "n_present": 15420
+    },
+    "num_suppliments": {
+      "lo": 0.0,
+      "hi": 6.0,
+      "observed_min": 0.0,
+      "observed_max": 6.0,
+      "n_present": 15420
+    },
+    "num_cars": {
+      "lo": 1.0,
+      "hi": 6.5,
+      "observed_min": 1.0,
+      "observed_max": 9.0,
+      "n_present": 15420
+    }
+  },
+  "categorical": {
+    "make": [
+      "Accura",
+      "BMW",
+      "Chevrolet",
+      "Dodge",
+      "Ferrari",
+      "Ford",
+      "Honda",
+      "Jaguar",
+      "Lexus",
+      "Mazda",
+      "Mecedes",
+      "Mercury",
+      "Nisson",
+      "Pontiac",
+      "Porche",
+      "Saab",
+      "Saturn",
+      "Toyota",
+      "VW"
+    ],
+    "accident_area": [
+      "Rural",
+      "Urban"
+    ],
+    "sex": [
+      "Female",
+      "Male"
+    ],
+    "marital_status": [
+      "Divorced",
+      "Married",
+      "Single",
+      "Widow"
+    ],
+    "fault": [
+      "Policy Holder",
+      "Third Party"
+    ],
+    "policy_type": [
+      "Sedan - All Perils",
+      "Sedan - Collision",
+      "Sedan - Liability",
+      "Sport - All Perils",
+      "Sport - Collision",
+      "Sport - Liability",
+      "Utility - All Perils",
+      "Utility - Collision",
+      "Utility - Liability"
+    ],
+    "vehicle_category": [
+      "Sedan",
+      "Sport",
+      "Utility"
+    ],
+    "base_policy": [
+      "All Perils",
+      "Collision",
+      "Liability"
+    ],
+    "agent_type": [
+      "External",
+      "Internal"
+    ]
+  }
+}

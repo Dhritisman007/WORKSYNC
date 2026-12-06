@@ -111,6 +111,53 @@ Retraining or rebuilding bounds re-seals automatically; commit the resulting
 python -m worksync.tools.fit_input_bounds
 ```
 
+## Deploying
+
+The app runs on Streamlit Community Cloud from this repository, with nothing
+to build:
+
+1. Push to GitHub (`master`).
+2. At [share.streamlit.io](https://share.streamlit.io), **Create app** → pick
+   this repo and branch → main file `worksync/app/streamlit_app.py`.
+3. In **Advanced settings → Secrets**, add:
+
+   ```toml
+   read_only = true
+   ```
+
+4. Deploy.
+
+### What ships, and what does not
+
+| | in git | why |
+|---|---|---|
+| Model artifacts (21 MB) | **yes** | a hosted instance cannot train — the training data does not ship |
+| `artifacts.sha256` manifests | yes | the integrity anchor; `--check` must still pass on the deployed tree |
+| Held-out data slices (3.5 MB) | yes | so Case Submission has rows to pick; see above |
+| Six demo audit logs (1.4 MB) | yes | a fresh instance shows a real, verifiable hash chain rather than an empty one |
+| The six source datasets (2.7 GB) | no | far past any free tier; the app falls back to the slices |
+
+`requirements.txt` is **pinned exactly**, not floated: the committed models
+are pickles, and unpickling a scikit-learn or LightGBM estimator under a
+different version warns or fails. A test asserts the pins stay exact.
+
+### `read_only = true` is not optional on a public URL
+
+The Reviewer Queue is the only page that writes, and the app has no login, so
+`reviewed_by` is an unverified free-text claim. Without this flag anyone with
+the link can sign off escalated cases and override hard compliance flags
+under any name. With it the queue still renders — detail view, override
+warnings, history — and simply refuses decisions. Work the queue locally.
+
+Set it via Streamlit secrets as above, or `WORKSYNC_READ_ONLY=1` in the
+environment. It defaults to **off**, so local development is unaffected.
+
+### Rebuilding the committed slices
+
+```bash
+python -m worksync.tools.make_demo_slices
+```
+
 ## Held-out data only
 
 The per-vertical demo scripts score **only rows held out of training**:

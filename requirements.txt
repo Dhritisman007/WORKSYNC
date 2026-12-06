@@ -1,10 +1,16 @@
-pydantic>=2.6
-lightgbm>=4.3
-xgboost>=2.0
-shap>=0.45
-scikit-learn>=1.6
-pandas>=2.2
-PyYAML>=6.0
-pytest>=8.0
-streamlit>=1.32
-joblib>=1.3
+# Pinned, not floated. The committed model artifacts are pickles produced by
+# these exact versions — scikit-learn and LightGBM both warn or fail on a
+# version skew when unpickling an estimator, and a deployed instance that
+# silently loads a model under a different library version is scoring with
+# something nobody tested. `sklearn.frozen.FrozenEstimator` (used for the
+# isotonic calibration) also needs scikit-learn >= 1.6 specifically.
+streamlit==1.65.0
+pydantic==2.13.5
+lightgbm==4.7.0
+xgboost==3.4.1
+shap==0.52.0
+scikit-learn==1.9.1
+pandas==3.0.6
+numpy==2.5.3
+PyYAML==6.0.3
+joblib==1.6.0

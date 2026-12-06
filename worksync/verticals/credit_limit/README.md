@@ -8,10 +8,26 @@ for whether that reuse actually paid off in measured terms.
 
 Whether an existing cardholder is a safe candidate for a higher limit.
 
-**It can never approve one.** RBI's Credit Card and Debit Card Directions,
-2022, para 11(b): *"Card-issuers shall not unilaterally upgrade credit
-cards and enhance credit limits. Explicit consent of the cardholder shall
-invariably be taken."*
+**It can never approve one.** Two RBI provisions forbid it.
+
+RBI (Digital Lending) Directions, 2025 (RBI/2025-26/36, 8 May 2025), para
+7(ii) is the one that speaks to an automated increase directly: *"RE shall
+ensure that there is no automatic increase in credit limit unless an
+explicit request is received, evaluated and kept on record from the
+borrower for such increase."* Note "request", not merely consent — the
+cardholder has to ask.
+
+RBI Credit Card and Debit Card Directions, 2022, para 11(b), under the
+heading "Issue of unsolicited facilities": *"Card-issuers shall not
+unilaterally upgrade credit cards and enhance credit limits."*
+
+Only that first sentence of 11(b) is the basis for the rule. The sentence
+after it — *"Explicit consent of the cardholder shall invariably be taken
+whenever there is/are any change/s in terms and conditions"* — is about
+changes to terms, not the enhancement. An earlier version of this file
+quoted the two spliced together and cut the second off at *"shall
+invariably be taken"*, which made the consent requirement look as though
+it attached to the limit increase. It does not; para 7(ii) is what does.
 
 So `CL-CONSENT-001` is an unconditional hard rule and every case escalates.
 An "escalate" here means *eligible for an offer, pending the cardholder's

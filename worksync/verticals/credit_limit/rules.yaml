@@ -21,18 +21,33 @@ rules:
       produces an eligibility recommendation only; the increase requires
       the cardholder's explicit consent before it takes effect.
     source_regulation: >
-      RBI Master Direction – Credit Card and Debit Card – Issuance and
+      RBI (Digital Lending) Directions, 2025 (RBI/2025-26/36, 8 May 2025),
+      para 7(ii) — "RE shall ensure that there is no automatic increase in
+      credit limit unless an explicit request is received, evaluated and
+      kept on record from the borrower for such increase." Note "request",
+      not merely consent: the cardholder must ask. This is the provision
+      that speaks to an automated limit increase directly, which is why it
+      is cited first.
+
+      Also RBI Master Direction – Credit Card and Debit Card – Issuance and
       Conduct Directions, 2022 (RBI/2022-23/92,
-      DoR.AUT.REC.No.27/24.01.041/2022-23, updated 7 Mar 2024), para 11(b)
-      — "Card-issuers shall not unilaterally upgrade credit cards and
-      enhance credit limits. Explicit consent of the cardholder shall
-      invariably be taken". Reinforced by RBI (Digital Lending) Directions,
-      2025, para 7(ii), which requires an explicit borrower request on
-      record before any credit-limit increase.
+      DoR.AUT.REC.No.27/24.01.041/2022-23, updated 7 Mar 2024), para 11(b),
+      under the heading "Issue of unsolicited facilities" — "Card-issuers
+      shall not unilaterally upgrade credit cards and enhance credit
+      limits."
+
+      Only that first sentence of 11(b) is the basis for this rule. The
+      sentence that follows it — "Explicit consent of the cardholder shall
+      invariably be taken whenever there is/are any change/s in terms and
+      conditions" — governs changes to terms, not the enhancement itself.
+      An earlier version of this file quoted the two spliced together and
+      cut the second off at "shall invariably be taken", which read as
+      though the consent requirement attached to the limit increase. It
+      does not; para 7(ii) above is what does.
     severity: hard
     basis: regulation
     verified: true
-    reference_url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12300
+    reference_url: https://www.rbi.org.in/scripts/FS_Notification.aspx?Id=12848
     verified_on: "2026-12-06"
     action: escalate
     condition:

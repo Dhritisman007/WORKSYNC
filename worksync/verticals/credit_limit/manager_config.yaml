@@ -7,9 +7,22 @@
 # the score is ever consulted. The score still runs, is still logged, and
 # still ranks cases for the reviewer — it just cannot decide alone.
 #
-# The bands below are kept at this vertical's own base rate (1.97%) so the
+# grey_band_lower is kept at this vertical's own base rate (1.97%) so the
 # recorded confidence_band stays meaningful in the audit log, rather than
 # labelling every case "high" the way the inherited 0.35/0.65 band would.
+#
+# grey_band_upper is 1.0 on purpose, for the same reason as collections:
+# it makes auto-reject unreachable. Declining to offer an increase is not
+# an adverse action to be taken automatically — the cardholder keeps the
+# limit they already have, and nothing needs to be decided against them.
+# So there is no score high enough to warrant an automated "reject" here.
+#
+# Worth being honest about what these two lines are worth in this vertical,
+# since the hard rule above fires first on every case: with the bands as
+# set, removing CL-CONSENT-001 would still escalate 392 of 400 held-out
+# cases (grey band), approving 8. So the bands are not merely decorative —
+# they are what *would* govern if consent were ever obtained — but they
+# never decide an outcome as the vertical actually ships.
 grey_band_lower: 0.0254
 grey_band_upper: 1.0
 escalate_on_confidence_bands:
